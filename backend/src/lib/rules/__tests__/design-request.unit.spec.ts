@@ -174,6 +174,7 @@ describe("the product, the pieces and the date", () => {
     expect(code({ product: 3 })).toBe("product_invalid")
     expect(code({ product: "" })).toBe("ok")
     expect(code({ product: "jacket" })).toBe("ok")
+    expect(code({ product: "wide-leg-trousers" })).toBe("ok")
   })
   it("takes pieces from 1 to 10000, as a number or a digit string", () => {
     expect(read({ pieces: "12" })).toMatchObject({ ok: true, value: { pieces: 12 } })

@@ -39,7 +39,7 @@ export const DESIGN_REQUEST_REGIONS = ["pk", "gb", "ae", "us"] as const
 export type DesignRequestRegion = (typeof DESIGN_REQUEST_REGIONS)[number]
 
 /** What the team wants made: the launch garments (their product handles), or something else. */
-export const DESIGN_REQUEST_PRODUCTS = ["jersey", "t-shirt", "jacket", "other"] as const
+export const DESIGN_REQUEST_PRODUCTS = ["jersey", "t-shirt", "jacket", "wide-leg-trousers", "other"] as const
 export type DesignRequestProduct = (typeof DESIGN_REQUEST_PRODUCTS)[number]
 
 /**

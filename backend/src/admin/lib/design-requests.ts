@@ -78,7 +78,7 @@ export function statusColor(status: string): "orange" | "blue" | "purple" | "gre
   }
 }
 
-const PRODUCTS: Record<string, string> = { jersey: "Jersey", "t-shirt": "T-shirt", jacket: "Jacket", other: "Other" }
+const PRODUCTS: Record<string, string> = { jersey: "Jersey", "t-shirt": "T-shirt", jacket: "Jacket", "wide-leg-trousers": "Wide leg trousers", other: "Other" }
 export const productLabel = (product: string | null): string => (product ? (PRODUCTS[product] ?? product) : "-")
 
 const REGIONS: Record<string, string> = { pk: "Pakistan", gb: "United Kingdom", ae: "UAE", us: "United States" }
