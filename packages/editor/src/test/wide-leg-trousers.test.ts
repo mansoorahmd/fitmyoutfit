@@ -5,7 +5,9 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { RasterContext } from "./raster-context";
 import { isInsidePiece, pieceToUv, uvToPiece } from "../design/pattern";
 import { createDesign } from "../design/create";
-import { validateProductDefinition } from "../design/validate";
+import { validateDesign, validateProductDefinition } from "../design/validate";
+import { applyTemplate, validateTemplate } from "../design/template";
+import { loadPlaceholderFonts } from "./fixtures";
 import { distanceToPolylines } from "../design/svg-path";
 import { pieceGeometry } from "../design/pattern";
 import type { PatternPiece, ProductDefinition } from "../design/schema";
@@ -413,6 +415,40 @@ describe("wide leg trousers: zones, placements and the texture", () => {
       const [x, , z] = onGarment(p, preset.centre);
       expect(preset.id === "left-thigh" ? x : -x).toBeGreaterThan(0.05);
       expect(z).toBeGreaterThan(0);
+    }
+  });
+});
+
+// The templates (samples/templates/wide-leg-trousers, made by scripts/make-sample-templates.ts): without one, the zones
+// keep the product's fixed cream and the team colours a customer picks first change nothing on the garment.
+describe("the trousers' templates", () => {
+  const fonts = loadPlaceholderFonts();
+  const dir = resolve(root, "samples/templates/wide-leg-trousers");
+  const index = JSON.parse(readFileSync(resolve(dir, "index.json"), "utf8")) as { productId: string; templates: string[] };
+  const load = (id: string) => {
+    const r = validateTemplate(JSON.parse(readFileSync(resolve(dir, `${id}.json`), "utf8")), { product, fonts });
+    if (!r.ok) throw new Error(r.errors.map((e) => e.message).join("; "));
+    return r.value;
+  };
+
+  it("are two, plain first (the one a new design starts with), each valid for the product", () => {
+    expect(index).toEqual({ productId: "wide-leg-trousers", templates: ["plain", "contrast"] });
+    for (const id of index.templates) expect(load(id).productId).toBe("wide-leg-trousers");
+  });
+
+  it("tie every zone to a team colour: all Main, or the waistband and cuffs in Second", () => {
+    expect(load("plain").zones).toEqual({ body: { team: "main" }, waistband: { team: "main" }, cuffs: { team: "main" } });
+    expect(load("contrast").zones).toEqual({ body: { team: "main" }, waistband: { team: "second" }, cuffs: { team: "second" } });
+  });
+
+  it("put only a team name on the trousers, on the left thigh: no player name, no number", () => {
+    for (const id of index.templates) expect(load(id).slots.map((s) => [s.role, s.preset])).toEqual([["team-name", "left-thigh"]]);
+  });
+
+  it("apply to a new design and leave it valid", () => {
+    for (const id of index.templates) {
+      const design = applyTemplate(createDesign(product), load(id), { product, fonts });
+      expect(validateDesign(design, { product }).ok).toBe(true);
     }
   });
 });

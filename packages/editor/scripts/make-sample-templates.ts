@@ -483,12 +483,41 @@ async function tshirtTemplates(): Promise<Template[]> {
   return out;
 }
 
+/**
+ * The wide leg trousers (T1): plain cloth, no drawn shapes and no player name or number. The templates tie the three
+ * zones to the team colours, so the colours a customer picks first show on the garment, and a team name, when one
+ * is typed, goes on the front of the left thigh.
+ */
+function trousersTemplates(): Template[] {
+  const product = loadProduct("wide-leg-trousers");
+  const teamName: TemplateSlot[] = [{ role: "team-name", preset: "left-thigh", style: { fontId: nameFont, fill: SECOND } }];
+  return [
+    template(product, {
+      id: "plain",
+      name: "Plain",
+      about: `${PLACEHOLDER_NOTE} One colour all over.`,
+      zones: { body: MAIN, waistband: MAIN, cuffs: MAIN },
+      shapes: [],
+      slots: teamName,
+    }),
+    template(product, {
+      id: "contrast",
+      name: "Contrast band and cuffs",
+      about: `${PLACEHOLDER_NOTE} The waistband and the cuffs in the second colour.`,
+      zones: { body: MAIN, waistband: SECOND, cuffs: SECOND },
+      shapes: [],
+      slots: teamName,
+    }),
+  ];
+}
+
 // Every product by default; or only those named (`npm run generate:templates -- match-jersey-vneck`).
 const makers: Record<string, () => Promise<Template[]>> = {
   "stand-in-jersey": () => jerseyTemplates(STAND_IN_JERSEY),
   "stand-in-tshirt": () => tshirtTemplates(),
   "match-jersey-vneck": () => jerseyTemplates(matchJersey("match-jersey-vneck")),
   "match-jersey-round": () => jerseyTemplates(matchJersey("match-jersey-round")),
+  "wide-leg-trousers": async () => trousersTemplates(),
 };
 const wanted = process.argv.slice(2);
 for (const id of wanted) if (!makers[id]) throw new Error(`no templates are made for "${id}"; known: ${Object.keys(makers).join(", ")}`);
