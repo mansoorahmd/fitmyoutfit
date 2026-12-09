@@ -1145,8 +1145,12 @@ medusaIntegrationTestRunner({
             continue
           }
           expect(chart).toMatchObject({ draft: true, unit: "cm" })
-          expect(chart.rows.map((r: any) => r.size)).toEqual(seedData.sizes.data)
-          expect(chart.columns[0]).toEqual({ key: "chest", label: "Chest width" })
+          expect(chart.rows.map((r: any) => r.size)).toEqual(sizesOf(product.handle === "fit-kit" ? "jersey" : product.handle))
+          expect(chart.columns[0]).toEqual(
+            product.handle === "wide-leg-trousers"
+              ? { key: "waist_relaxed", label: "Waist, relaxed (all round)" }
+              : { key: "chest", label: "Chest width" }
+          )
         }
 
         expect(clean.shipping).toEqual([
