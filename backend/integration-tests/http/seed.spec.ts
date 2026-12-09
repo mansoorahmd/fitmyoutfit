@@ -1107,7 +1107,7 @@ medusaIntegrationTestRunner({
       it("creates the M1 settings, region minimums, payment providers, size charts and shipping", async () => {
         expect(firstRun.created).toMatchObject({
           regionSettings: [],
-          sizeCharts: ["jersey", "t-shirt", "jacket", "fit-kit"],
+          sizeCharts: ["jersey", "t-shirt", "jacket", "wide-leg-trousers", "fit-kit"],
           stockLocation: true,
           fulfillmentSet: true,
           serviceZones: ["Pakistan", "United Kingdom", "United Arab Emirates", "United States"],
@@ -1235,7 +1235,7 @@ medusaIntegrationTestRunner({
             "United States: min_garment_quantity",
             "United States: addon_min_garment_quantity",
           ],
-          sizeCharts: ["jersey", "t-shirt", "jacket", "fit-kit"],
+          sizeCharts: ["jersey", "t-shirt", "jacket", "wide-leg-trousers", "fit-kit"],
           stockLocation: true,
           fulfillmentSet: true,
         })
@@ -1372,8 +1372,8 @@ medusaIntegrationTestRunner({
         })
         const before = await counts()
         expect(before.region).toBe(4)
-        expect(before.product).toBe(5)
-        expect(before.image).toBe(11)
+        expect(before.product).toBe(6)
+        expect(before.image).toBe(13)
         expect(before.stockLocation).toBe(1)
         expect(before.fulfillmentSet).toBe(1)
         expect(before.serviceZone).toBe(4)
