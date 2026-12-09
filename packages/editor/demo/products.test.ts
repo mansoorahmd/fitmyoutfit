@@ -14,6 +14,19 @@ describe("the demo's products", () => {
     expect(chooseProduct("?product=nothing-like-it").id).toBe("match-jersey-vneck");
   });
 
+  it("shows our wide leg trousers (T1) as a fourth garment of the chooser, by address too, with their own name, plural and picture", () => {
+    expect(chooseProduct("?product=wide-leg-trousers").id).toBe("wide-leg-trousers");
+    const trousers = DEMO_PRODUCTS.find((p) => p.id === "wide-leg-trousers")!;
+    expect(trousers.shortName).toBe("Trousers");
+    expect(trousers.chooserName).toBe("Wide leg trousers");
+    expect(trousers.plural).toBe("trousers");
+    expect(trousers.credit).toBeNull();
+    // The chooser thumbnail: a 162 x 162 PNG, like the match jerseys' (the PNG header holds the size).
+    const png = readFileSync(resolve(root, "samples/pictures/wide-leg-trousers.png"));
+    expect(png.subarray(1, 4).toString("latin1")).toBe("PNG");
+    expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([162, 162]);
+  });
+
   it("names only products whose definition and model are in samples/", () => {
     for (const p of DEMO_PRODUCTS) {
       const product = JSON.parse(readFileSync(resolve(root, `samples/products/${p.id}.json`), "utf8")) as { id: string; model: { url: string } };
