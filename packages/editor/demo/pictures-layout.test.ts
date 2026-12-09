@@ -23,7 +23,7 @@ describe("pictureFileName", () => {
     const trousers = PICTURE_GARMENTS.find((g) => g.name === "trousers")!;
     expect(trousers.set).toBe("trousers");
     expect(trousers.template).toBeUndefined();
-    expect(trousers.zoneColours).toEqual({ body: "main", waistband: "second", cuffs: "second" });
+    expect(trousers.zoneColours).toBeUndefined(); // the product's own cream, not the kit's navy and white
     for (const g of PICTURE_GARMENTS.filter((x) => x.name !== "trousers")) expect(g.set).toBeUndefined();
   });
 });

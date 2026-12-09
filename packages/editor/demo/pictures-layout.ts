@@ -28,8 +28,9 @@ export const PICTURE_GARMENTS: readonly PictureGarment[] = [
   { productId: "match-jersey-vneck", name: "jersey-vneck", template: "classic" },
   { productId: "match-jersey-round", name: "jersey-round", template: "classic" },
   { productId: "stand-in-tshirt", name: "tshirt", template: "band", numberSize: 165 },
-  // T1: the wide leg trousers, on their own scale; navy body, white waistband and cuffs, no lettering (they carry no name and number).
-  { productId: "wide-leg-trousers", name: "trousers", set: "trousers", zoneColours: { body: "main", waistband: "second", cuffs: "second" } },
+  // T1: the wide leg trousers, on their own scale, in their own colour (the cream the product opens with: white bands on a navy
+  // body vanished on a white page), no lettering (they carry no name and number).
+  { productId: "wide-leg-trousers", name: "trousers", set: "trousers" },
 ];
 
 /** The picture's edge in pixels, and how much of it the garment fills (its taller side, over the whole set). */
