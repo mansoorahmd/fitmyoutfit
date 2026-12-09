@@ -17,7 +17,7 @@ describe("validateSeedData", () => {
     expect(() => assertValidSeedData(seedData)).not.toThrow()
   })
 
-  it("matches the Sprint 0 contract: 4 regions, 5 products, 11 sizes, 4 currencies", () => {
+  it("matches the Sprint 0 contract: 4 regions, 6 products, 11 sizes, 4 currencies", () => {
     expect(seedData.regions.data.map((r) => r.currency_code)).toEqual([
       "pkr",
       "gbp",
@@ -29,6 +29,7 @@ describe("validateSeedData", () => {
       "jersey",
       "t-shirt",
       "jacket",
+      "wide-leg-trousers",
       "fit-kit",
       "rush-add-on",
     ])
@@ -78,6 +79,7 @@ describe("validateSeedData", () => {
       ["jersey", true],
       ["t-shirt", true],
       ["jacket", true],
+      ["wide-leg-trousers", true],
       ["fit-kit", true],
       ["rush-add-on", false],
     ])
@@ -94,7 +96,7 @@ describe("validateSeedData", () => {
 
   it("requires prices once a product is switched to has_fixed_prices: true", () => {
     const seed = clone()
-    seed.products.data[4].has_fixed_prices = true
+    seed.products.data[5].has_fixed_prices = true
     expect(validateSeedData(seed)).toContain('prices: product "rush-add-on" has no prices')
   })
 
@@ -193,7 +195,8 @@ describe("validateSeedData", () => {
   it("gives every product https image URLs marked placeholder (no network needed)", () => {
     for (const product of seedData.products.data) {
       expect(product.images.placeholder).toBe(true)
-      expect(product.images.urls.length).toBeGreaterThan(0)
+      // Stand-in links are optional for a product with our own picture files (the trousers).
+      expect(product.images.urls.length + (product.images.files?.length ?? 0)).toBeGreaterThan(0)
       for (const url of product.images.urls) {
         expect(url).toMatch(/^https:\/\//)
       }
@@ -206,8 +209,8 @@ describe("validateSeedData", () => {
     seed.products.data[0].images.urls = ["http://example.com/jersey.png"]
     seed.products.data[1].images.urls = ["t-shirt.png"]
     seed.products.data[2].images.urls = []
-    seed.products.data[3].images.urls = ["https://x.example/a.png", "https://x.example/a.png"]
-    ;(seed.products.data[4].images as { placeholder: boolean }).placeholder = false
+    seed.products.data[4].images.urls = ["https://x.example/a.png", "https://x.example/a.png"]
+    ;(seed.products.data[5].images as { placeholder: boolean }).placeholder = false
     const problems = validateSeedData(seed)
     expect(problems).toContain(
       'products: "jersey" image "http://example.com/jersey.png" must be an https URL'
@@ -216,6 +219,44 @@ describe("validateSeedData", () => {
     expect(problems).toContain('products: "jacket" needs at least one image URL')
     expect(problems).toContain('products: "fit-kit" image "https://x.example/a.png" is listed twice')
     expect(problems).toContain('products: "rush-add-on" images must be marked placeholder: true')
+  })
+
+  it("takes a product with our own files and no stand-in link, and rejects one with neither", () => {
+    const seed = clone()
+    const trousers = seed.products.data.find((p) => p.handle === "wide-leg-trousers")!
+    expect(trousers.images.urls).toEqual([])
+    expect(trousers.images.files).toEqual(["trousers-front.webp", "trousers-back.webp"])
+    expect(validateSeedData(seed)).toEqual([])
+    delete trousers.images.files
+    expect(validateSeedData(seed)).toContain('products: "wide-leg-trousers" needs at least one image URL')
+  })
+
+  it("checks a product's own size list: a subset of the store's sizes, matching its chart", () => {
+    const seed = clone()
+    const trousers = seed.products.data.find((p) => p.handle === "wide-leg-trousers")!
+    expect(trousers.sizes).toEqual(["S", "M", "L", "XL"])
+    expect(seed.sizeCharts.data["wide-leg-trousers"].rows.map((r) => r.size)).toEqual(["S", "M", "L", "XL"])
+    trousers.sizes = ["S", "S", "4XL"]
+    let problems = validateSeedData(seed)
+    expect(problems).toContain('products: "wide-leg-trousers" size "4XL" is not in the size list')
+    expect(problems).toContain('products: "wide-leg-trousers" size "S" is listed twice')
+    expect(problems).toContain('sizeCharts: "wide-leg-trousers" rows must be the sizes S, S, 4XL in that order')
+    trousers.sizes = []
+    expect(validateSeedData(seed)).toContain('products: "wide-leg-trousers" sizes must list at least one size')
+    trousers.sizes = ["S", "M"]
+    expect(validateSeedData(seed)).toContain(
+      'sizeCharts: "wide-leg-trousers" rows must be the sizes S, M in that order'
+    )
+    const fitKit = seed.products.data.find((p) => p.handle === "fit-kit")!
+    fitKit.sizes = ["S"]
+    problems = validateSeedData(seed)
+    expect(problems).toContain('products: "fit-kit" has its own sizes but has_sizes is false')
+  })
+
+  it("accepts team_orders only as false", () => {
+    const seed = clone()
+    ;(seed.products.data[0] as { team_orders?: unknown }).team_orders = true
+    expect(validateSeedData(seed)).toContain('products: "jersey" team_orders must be false or absent')
   })
 
   it("rejects picture files that are empty, have a folder or a wrong extension, or are listed twice", () => {

@@ -69,6 +69,17 @@ export type ProductSeed = {
   collection_handle: string | null
   /** True: one variant per size. False: a single default variant. */
   has_sizes: boolean
+  /**
+   * This product's own size list (display order; each size must be in sizes.ts). Optional: a
+   * product with `has_sizes` and no list here sells every size of sizes.ts. Only with `has_sizes`.
+   */
+  sizes?: string[]
+  /**
+   * False: the product cannot be the product of a team order (it carries no player name or
+   * number). Stored as `metadata.team_orders: false`, which the team-order route refuses
+   * (lib/rules/team-order-product.ts). Optional: absent means a team order may be started.
+   */
+  team_orders?: false
   /** Prefix for variant SKUs, for example JERSEY gives JERSEY-YS. */
   sku_prefix: string
   /**
@@ -100,7 +111,8 @@ export type ProductImagesSeed = {
   /**
    * The stand-in photos as web URLs (`https://` only), at least one; the first becomes the
    * thumbnail. For a product that also has `files` they are the old stand-ins: the seed replaces
-   * them with the files, and only when a product still shows exactly these.
+   * them with the files, and only when a product still shows exactly these. A product with `files`
+   * and no stand-in ever (one made after our own pictures existed) has an empty list.
    */
   urls: string[]
   /**

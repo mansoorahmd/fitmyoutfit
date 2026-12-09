@@ -32,6 +32,7 @@ const CONTRACT_IMAGES: Record<string, string[]> = {
     "https://www.spized.com/thumbnail/74/0b/41/1731488347/fussball-trikot-herren-kurzarm-basic1-1_%281%29_470x580.jpg?ts=1745265613",
     "https://www.spized.com/thumbnail/de/c0/3c/1731488347/fussball-trikot-herren-kurzarm-basic2-2_%281%29_320x400.jpg?ts=1745265613",
   ],
+  "wide-leg-trousers": [],
   "rush-add-on": ["https://medusa-public-images.s3.eu-west-1.amazonaws.com/shorts-vintage-front.png"],
 }
 
@@ -44,6 +45,8 @@ const OUR_FILES: Record<string, string[]> = {
     "jersey-round-back.webp",
   ],
   "t-shirt": ["tshirt-front.webp", "tshirt-back.webp"],
+  // The trousers have our own pictures only: no stand-in link at all.
+  "wide-leg-trousers": ["trousers-front.webp", "trousers-back.webp"],
 }
 
 describe("the product pictures in the seed data", () => {
@@ -189,6 +192,29 @@ describe("planProductPictures", () => {
         seeds
       )
     ).toEqual([])
+  })
+
+  it("gives the trousers (our files, no stand-in link) our files, and nothing when a file is unreadable", () => {
+    const existing = [{ id: "p1", handle: "wide-leg-trousers", thumbnail: null, images: [] }]
+    const plan = planProductPictures(existing, seeds)
+    expect(plan).toEqual([
+      {
+        productId: "p1",
+        handle: "wide-leg-trousers",
+        kind: "fresh",
+        urls: [],
+        files: ["trousers-front.webp", "trousers-back.webp"],
+      },
+    ])
+    expect(settlePicturePlan(plan, new Set()).map((step) => step.set)).toEqual(["files"])
+    // No stand-in to fall back on: an unreadable file leaves the product without pictures.
+    expect(settlePicturePlan(plan, new Set(["trousers-back.webp"]))).toEqual([])
+    // Our pictures are there: a second run plans nothing. A photo of an admin is never replaced.
+    expect(
+      planProductPictures([{ id: "p1", handle: "wide-leg-trousers", ...ours("wide-leg-trousers") }], seeds)
+    ).toEqual([])
+    const admin = { thumbnail: "https://cdn.example.com/a.jpg", images: [{ url: "https://cdn.example.com/a.jpg" }] }
+    expect(planProductPictures([{ id: "p1", handle: "wide-leg-trousers", ...admin }], seeds)).toEqual([])
   })
 
   it("ignores products that are not in the seed data", () => {
