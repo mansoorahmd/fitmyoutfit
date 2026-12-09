@@ -7,6 +7,7 @@
  * - which fields the design prints: the design version's JSON (lib/rules/design-input.ts), read
  *   when the team order is made and stored on it;
  * - the product's sizes: the product's "Size" option, read at every check;
+ * - whether the product may be ordered by a team: its `metadata.team_orders` (lib/rules/team-order-product.ts);
  * - the minimum: the region's `min_garment_quantity` (lib/settings/min-garment-quantity.ts);
  * - the limits: the store's metadata, else the package defaults (lib/settings/roster-limits.ts).
  */
@@ -24,6 +25,7 @@ import {
 } from "@fitmyoutfit/team-rules"
 import { badRequest, conflict, notAllowed, notFound } from "../../lib/http/refusal"
 import { printedFieldsOf } from "../../lib/rules/design-input"
+import { allowsTeamOrders } from "../../lib/rules/team-order-product"
 import { calendarDateIn } from "../../lib/rules/delivery-promise"
 import { currentProofOf, proofToApi, type StoredProof } from "../../lib/rules/team-order-proof"
 import { isInThePast, scheduleFor } from "../../lib/rules/team-order-schedule"
@@ -130,6 +132,12 @@ export async function loadProductSizes(container: MedusaContainer, productId: st
   })
   const product = (data as unknown as { options?: Parameters<typeof sizesFromOptions>[0] }[])[0]
   return product ? sizesFromOptions(product.options) : null
+}
+
+async function loadProductMetadata(container: MedusaContainer, productId: string): Promise<Record<string, unknown> | null> {
+  const query = container.resolve(ContainerRegistrationKeys.QUERY)
+  const { data } = await query.graph({ entity: "product", fields: ["id", "metadata"], filters: { id: productId } })
+  return (data as unknown as { metadata?: Record<string, unknown> | null }[])[0]?.metadata ?? null
 }
 
 export async function loadRegion(container: MedusaContainer, regionId: unknown) {
@@ -356,6 +364,9 @@ export async function createTeamOrder(container: MedusaContainer, customerId: st
   }
   if ((await loadProductSizes(container, version.product_id)) === null) {
     throw badRequest("product_not_found", `Product ${version.product_id} was not found.`)
+  }
+  if (!allowsTeamOrders(await loadProductMetadata(container, version.product_id))) {
+    throw badRequest("product_not_for_team_orders", "This product cannot be ordered as a team order.")
   }
   const region = await loadRegion(container, body.region_id)
   regionMinimum(region)

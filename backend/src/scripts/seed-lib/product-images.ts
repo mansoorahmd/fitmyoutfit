@@ -78,6 +78,7 @@ export function classifyPictures(product: ExistingProduct, seed: ProductSeed): P
   }
   const standIns = seed.images.urls
   if (
+    standIns.length > 0 &&
     thumbnail === standIns[0] &&
     urls.length === standIns.length &&
     standIns.every((url) => urls.includes(url))
@@ -115,7 +116,7 @@ export function planProductPictures(
     const product = existingByHandle.get(seed.handle)
     const urls = seed.images.urls
     const files = seed.images.files ?? []
-    if (!product || urls.length === 0) {
+    if (!product || (urls.length === 0 && files.length === 0)) {
       continue
     }
     const state = classifyPictures(product, seed)
@@ -145,7 +146,7 @@ export function settlePicturePlan(
   for (const entry of plan) {
     if (entry.files.length > 0 && !entry.files.some((file) => unreadable.has(file))) {
       steps.push({ entry, set: "files" })
-    } else if (entry.kind === "fresh") {
+    } else if (entry.kind === "fresh" && entry.urls.length > 0) {
       steps.push({ entry, set: "urls" })
     }
   }

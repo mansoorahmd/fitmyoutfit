@@ -11,7 +11,8 @@
  * Answers 201 with the same body as GET /store/team-orders/:id. GET answers 200
  * `{ team_orders, count }`, each with `players` and `pieces`. Customer sign-in is required (401).
  * Refusals (400): team_name_invalid, need_by_date_invalid, design_version_id_required,
- * product_mismatch, product_not_found, region_id_required, region_not_found.
+ * product_mismatch, product_not_found, product_not_for_team_orders (a product with
+ * `metadata.team_orders: false`, the wide leg trousers), region_id_required, region_not_found.
  */
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { bodyOf, customerIdOf, withRefusals } from "../../../lib/http/refusal"

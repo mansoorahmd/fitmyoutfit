@@ -15,6 +15,8 @@ export const prices: PlaceholderData<PriceTableSeed> = {
     jersey: { pkr: 3500, gbp: 22, aed: 95, usd: 28 },
     "t-shirt": { pkr: 2000, gbp: 14, aed: 60, usd: 18 },
     jacket: { pkr: 7500, gbp: 45, aed: 190, usd: 55 },
+    // Placeholder prices for the wide leg trousers, like the rest of this table.
+    "wide-leg-trousers": { pkr: 3500, gbp: 22, aed: 90, usd: 28 },
     "fit-kit": { pkr: 5000, gbp: 30, aed: 130, usd: 40 },
   },
 }

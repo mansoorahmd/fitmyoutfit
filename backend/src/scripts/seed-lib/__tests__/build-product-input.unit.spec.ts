@@ -31,6 +31,30 @@ describe("buildProductInput", () => {
     }
   })
 
+  it("builds the trousers with their own sizes S to XL, the placeholder prices and the team-order mark", () => {
+    const input = buildProductInput(byHandle("wide-leg-trousers"), { ...ctx, collectionId: "pcol_1" })
+    expect(input.handle).toBe("wide-leg-trousers")
+    expect(input.title).toBe("Wide Leg Trousers")
+    expect(input.options).toEqual([{ title: "Size", values: ["S", "M", "L", "XL"] }])
+    expect(input.variants.map((v) => [v.title, v.sku, v.variant_rank])).toEqual([
+      ["S", "TROUSERS-S", 0],
+      ["M", "TROUSERS-M", 1],
+      ["L", "TROUSERS-L", 2],
+      ["XL", "TROUSERS-XL", 3],
+    ])
+    expect(input.metadata).toEqual({ kind: "garment", team_orders: false })
+    for (const variant of input.variants) {
+      expect(variant.prices).toEqual([
+        { amount: 3500, currency_code: "pkr" },
+        { amount: 22, currency_code: "gbp" },
+        { amount: 90, currency_code: "aed" },
+        { amount: 28, currency_code: "usd" },
+      ])
+    }
+    // The other garments keep the whole store list and carry no mark.
+    expect(buildProductInput(byHandle("jacket"), ctx).metadata).toEqual({ kind: "garment" })
+  })
+
   it("gives every variant a unique SKU", () => {
     const skus = buildProductInput(byHandle("t-shirt"), ctx).variants.map((v) => v.sku)
     expect(new Set(skus).size).toBe(skus.length)

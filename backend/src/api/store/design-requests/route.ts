@@ -5,7 +5,7 @@
  *   send it; a signed-in customer's request is linked to them. A publishable API key is needed like
  *   for every store route.
  *   Body (JSON, at most 16 KB): `team_name`, `contact_name`, `email`, `region` (pk, gb, ae, us) and
- *   `message` are required; `phone`, `product` (jersey, t-shirt, jacket, other), `pieces`,
+ *   `message` are required; `phone`, `product` (jersey, t-shirt, jacket, wide-leg-trousers, other), `pieces`,
  *   `need_by_date` (YYYY-MM-DD, not in the past) and `reference_links` (up to three http or https
  *   links) are optional. There is no file upload yet. `website` is a field a person never fills in:
  *   a request that has it filled in is dropped and answered exactly like a real one.

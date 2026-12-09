@@ -23,7 +23,7 @@ export type ProductInput = {
   handle: string
   description: string
   status: "published"
-  metadata: { kind: string }
+  metadata: { kind: string; team_orders?: false }
   collection_id?: string
   shipping_profile_id: string
   sales_channels: { id: string }[]
@@ -94,7 +94,13 @@ function buildVariantPrices(
   })
 }
 
+/** The sizes a product sells: its own list when it has one, else the store's (sizes.ts). */
+export function sizesOfProduct(product: ProductSeed, storeSizes: readonly string[]): string[] {
+  return [...(product.sizes ?? storeSizes)]
+}
+
 export function buildProductInput(product: ProductSeed, ctx: BuildContext): ProductInput {
+  const sizes = sizesOfProduct(product, ctx.sizes)
   const variantPrices = buildVariantPrices(product, ctx)
 
   const common = {
@@ -104,11 +110,11 @@ export function buildProductInput(product: ProductSeed, ctx: BuildContext): Prod
   } as const
 
   const options = product.has_sizes
-    ? [{ title: SIZE_OPTION_TITLE, values: [...ctx.sizes] }]
+    ? [{ title: SIZE_OPTION_TITLE, values: sizes }]
     : [{ title: DEFAULT_OPTION_TITLE, values: [DEFAULT_OPTION_VALUE] }]
 
   const variants: VariantInput[] = product.has_sizes
-    ? ctx.sizes.map((size, index) => ({
+    ? sizes.map((size, index) => ({
         ...common,
         title: size,
         sku: `${product.sku_prefix}-${size}`,
@@ -133,7 +139,7 @@ export function buildProductInput(product: ProductSeed, ctx: BuildContext): Prod
     handle: product.handle,
     description: product.description,
     status: "published",
-    metadata: { kind: product.kind },
+    metadata: { kind: product.kind, ...(product.team_orders === false ? { team_orders: false as const } : {}) },
     ...(ctx.collectionId ? { collection_id: ctx.collectionId } : {}),
     shipping_profile_id: ctx.shippingProfileId,
     sales_channels: [{ id: ctx.salesChannelId }],

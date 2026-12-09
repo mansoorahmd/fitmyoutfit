@@ -308,6 +308,22 @@ medusaIntegrationTestRunner({
           expect((await makeOrder(me, { ...good, product_id: productIds["jersey"] })).status).toBe(201)
         })
 
+        it("refuses a team order for the wide leg trousers (no player name or number), and allows the T-shirt", async () => {
+          const me = await signIn()
+          const trousers = await saveDesign(me, designJson({ name: false, number: false }), { product_id: productIds["wide-leg-trousers"] })
+          expect(trousers.status).toBe(201)
+          const refused = await makeOrder(me, {
+            team_name: "Lions",
+            design_version_id: trousers.data.version.id,
+            region_id: regionIds["pk"],
+          })
+          expect([refused.status, refused.data.code]).toEqual([400, "product_not_for_team_orders"])
+          expect((await api.get("/store/team-orders", { headers: me })).data.count).toBe(0)
+          const shirt = await saveDesign(me, designJson(), { product_id: productIds["t-shirt"] })
+          const allowed = await makeOrder(me, { team_name: "Lions", design_version_id: shirt.data.version.id, region_id: regionIds["pk"] })
+          expect(allowed.status).toBe(201)
+        })
+
         it("another customer's design version cannot be made into a team order", async () => {
           const owner = await signIn()
           const other = await signIn()

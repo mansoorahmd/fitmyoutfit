@@ -6,6 +6,7 @@ import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
 import {
   createRegionsWorkflow,
   deleteFulfillmentSetsWorkflow,
+  deleteProductsWorkflow,
   deleteServiceZonesWorkflow,
   deleteShippingOptionsWorkflow,
   deleteStockLocationsWorkflow,
@@ -26,7 +27,9 @@ const adminOptions = { adminEmail: ADMIN_EMAIL, adminPassword: ADMIN_PASSWORD, n
 const regionCurrencies = Object.fromEntries(
   seedData.regions.data.map((r) => [r.name, r.currency_code])
 )
-const contractOrder = ["jersey", "t-shirt", "jacket", "fit-kit", "rush-add-on"]
+const contractOrder = ["jersey", "t-shirt", "jacket", "wide-leg-trousers", "fit-kit", "rush-add-on"]
+const sizesOf = (handle: string) =>
+  seedData.products.data.find((p) => p.handle === handle)!.sizes ?? seedData.sizes.data
 
 /**
  * Everything the seed is responsible for, without ids (a repaired variant or price gets a new
@@ -390,7 +393,7 @@ medusaIntegrationTestRunner({
 
       // --- Products ---
 
-      it("lists the five products in the contract's order by default", async () => {
+      it("lists the six products in the contract's order by default", async () => {
         const { data } = await api.get("/store/products?fields=handle", { headers })
         expect(data.products.map((p: any) => p.handle)).toEqual(contractOrder)
         const { data: garments } = await api.get(
@@ -399,7 +402,12 @@ medusaIntegrationTestRunner({
           }`,
           { headers }
         )
-        expect(garments.products.map((p: any) => p.handle)).toEqual(["jersey", "t-shirt", "jacket"])
+        expect(garments.products.map((p: any) => p.handle)).toEqual([
+          "jersey",
+          "t-shirt",
+          "jacket",
+          "wide-leg-trousers",
+        ])
       })
 
       it("gives rush-add-on one variant with the placeholder price 0 in every currency (the server prices the line)", async () => {
@@ -447,12 +455,12 @@ medusaIntegrationTestRunner({
       }
       const storedName = (url: string) => path.basename(new URL(url).pathname).replace(/^\d+-/, "")
 
-      it("gives the jersey four of our own pictures and the T-shirt two, uploaded through the file storage, the rest their stand-in links", async () => {
+      it("gives the jersey four of our own pictures and the T-shirt and the trousers two each, uploaded through the file storage, the rest their stand-in links", async () => {
         expect([...firstRun.created.images].sort()).toEqual([...contractOrder].sort())
         const { data } = await api.get("/store/products?fields=handle,thumbnail,*images", {
           headers,
         })
-        expect(data.products).toHaveLength(5)
+        expect(data.products).toHaveLength(6)
         for (const product of data.products) {
           const images = seedData.products.data.find((p) => p.handle === product.handle)!.images
           const shown = product.images.map((i: any) => i.url)
@@ -487,6 +495,11 @@ medusaIntegrationTestRunner({
         expect(tshirt.images.map((i: any) => storedName(i.url))).toEqual([
           "tshirt-front.webp",
           "tshirt-back.webp",
+        ])
+        const trousers = data.products.find((p: any) => p.handle === "wide-leg-trousers")
+        expect(trousers.images.map((i: any) => storedName(i.url))).toEqual([
+          "trousers-front.webp",
+          "trousers-back.webp",
         ])
         expect(firstRun.repaired.filter((line) => line.includes("pictures"))).toEqual([])
       })
@@ -624,7 +637,7 @@ medusaIntegrationTestRunner({
         })
       })
 
-      it("lists Jersey, T-Shirt and Jacket in the garments collection, priced per region", async () => {
+      it("lists Jersey, T-Shirt, Jacket and the trousers in the garments collection, priced per region", async () => {
         const { data: collections } = await api.get("/store/collections?handle=garments", {
           headers,
         })
@@ -640,14 +653,14 @@ medusaIntegrationTestRunner({
             { headers }
           )
           const handles = data.products.map((p: any) => p.handle).sort()
-          expect(handles).toEqual(["jacket", "jersey", "t-shirt"])
+          expect(handles).toEqual(["jacket", "jersey", "t-shirt", "wide-leg-trousers"])
 
           for (const product of data.products) {
             expect(product.metadata.kind).toBe("garment")
             expect(product.variants.map((v: any) => v.title)).toEqual(
-              expect.arrayContaining(seedData.sizes.data)
+              expect.arrayContaining(sizesOf(product.handle))
             )
-            expect(product.variants).toHaveLength(seedData.sizes.data.length)
+            expect(product.variants).toHaveLength(sizesOf(product.handle).length)
             const expected = seedData.prices.data[product.handle][region.currency_code]
             for (const variant of product.variants) {
               expect(variant.calculated_price.currency_code).toBe(region.currency_code)
@@ -660,7 +673,7 @@ medusaIntegrationTestRunner({
 
       it("stores the sizes in display order as option value ranks and variant ranks", async () => {
         const query = getContainer().resolve(ContainerRegistrationKeys.QUERY)
-        for (const handle of ["jersey", "t-shirt", "jacket"]) {
+        for (const handle of ["jersey", "t-shirt", "jacket", "wide-leg-trousers"]) {
           const { data } = await query.graph({
             entity: "product",
             fields: [
@@ -677,11 +690,11 @@ medusaIntegrationTestRunner({
           const inRankOrder = [...sizeOption.values]
             .sort((a: any, b: any) => a.rank - b.rank)
             .map((v: any) => v.value)
-          expect(inRankOrder).toEqual(seedData.sizes.data)
+          expect(inRankOrder).toEqual(sizesOf(handle))
           const variantsInOrder = [...product.variants]
             .sort((a: any, b: any) => a.variant_rank - b.variant_rank)
             .map((v: any) => v.title)
-          expect(variantsInOrder).toEqual(seedData.sizes.data)
+          expect(variantsInOrder).toEqual(sizesOf(handle))
         }
       })
 
@@ -695,6 +708,7 @@ medusaIntegrationTestRunner({
           jersey: "garment",
           "t-shirt": "garment",
           jacket: "garment",
+          "wide-leg-trousers": "garment",
           "fit-kit": "fit_kit",
           "rush-add-on": "rush_add_on",
         })
@@ -711,6 +725,34 @@ medusaIntegrationTestRunner({
         )
         expect(fitKit.products[0].variants).toHaveLength(1)
         expect(fitKit.products[0].variants[0].calculated_price.calculated_amount).toBe(5000)
+      })
+
+      it("serves the wide leg trousers: S to XL, a price in every region, two of our pictures, the chart, no team orders", async () => {
+        const { data: regionsRes } = await api.get("/store/regions", { headers })
+        for (const region of regionsRes.regions) {
+          const { data } = await api.get(
+            `/store/products?handle=wide-leg-trousers&region_id=${region.id}` +
+              `&fields=handle,title,metadata,*variants,*variants.calculated_price,*images`,
+            { headers }
+          )
+          expect(data.products).toHaveLength(1)
+          const product = data.products[0]
+          expect(product.title).toBe("Wide Leg Trousers")
+          expect(product.metadata.kind).toBe("garment")
+          expect(product.metadata.team_orders).toBe(false)
+          expect(product.images).toHaveLength(2)
+          expect(product.variants.map((v: any) => v.title).sort()).toEqual(["L", "M", "S", "XL"])
+          for (const variant of product.variants) {
+            expect(variant.calculated_price.currency_code).toBe(region.currency_code)
+            expect(variant.calculated_price.calculated_amount).toBe(
+              seedData.prices.data["wide-leg-trousers"][region.currency_code]
+            )
+          }
+          const chart = product.metadata.size_chart
+          expect(chart).toEqual(seedData.sizeCharts.data["wide-leg-trousers"])
+          expect(chart.rows.map((r: any) => r.size)).toEqual(["S", "M", "L", "XL"])
+        }
+        expect(seedData.prices.data["wide-leg-trousers"]).toEqual({ pkr: 3500, gbp: 22, aed: 90, usd: 28 })
       })
 
       it("rejects store requests without the publishable key", async () => {
@@ -898,6 +940,35 @@ medusaIntegrationTestRunner({
         expect(third.repaired).toEqual([])
       })
 
+      it("adds the trousers to a store seeded before them, touching nothing else, and a further run changes nothing", async () => {
+        const container = getContainer()
+        const [trousers] = await container
+          .resolve(Modules.PRODUCT)
+          .listProducts({ handle: "wide-leg-trousers" })
+        // A store seeded with the code before the trousers: the product is not there.
+        await deleteProductsWorkflow(container).run({ input: { ids: [trousers.id] } })
+        const without = await snapshot(container)
+        expect(without.products.map((p: any) => p.handle)).not.toContain("wide-leg-trousers")
+        const filesBefore = uploadedFiles()
+
+        const upgrade = await seedStore(container, adminOptions)
+        expect(upgrade.created.products).toEqual(["wide-leg-trousers"])
+        expect(upgrade.created.images).toEqual(["wide-leg-trousers"])
+        expect(upgrade.created.sizeCharts).toEqual(["wide-leg-trousers"])
+        expect(upgrade.repaired).toEqual([])
+        expect(upgrade.warnings).toEqual([])
+        expect(await snapshot(container)).toEqual(clean)
+        expect(uploadedFiles().length).toBe(filesBefore.length + 2)
+
+        const again = await seedStore(container, adminOptions)
+        expect(again.created.products).toEqual([])
+        expect(again.created.images).toEqual([])
+        expect(again.created.sizeCharts).toEqual([])
+        expect(again.repaired).toEqual([])
+        expect(await snapshot(container)).toEqual(clean)
+        expect(uploadedFiles().length).toBe(filesBefore.length + 2)
+      })
+
       it("repairs a product an interrupted run left without variants or links", async () => {
         const container = getContainer()
         const productModule = container.resolve(Modules.PRODUCT)
@@ -1036,7 +1107,7 @@ medusaIntegrationTestRunner({
       it("creates the M1 settings, region minimums, payment providers, size charts and shipping", async () => {
         expect(firstRun.created).toMatchObject({
           regionSettings: [],
-          sizeCharts: ["jersey", "t-shirt", "jacket", "fit-kit"],
+          sizeCharts: ["jersey", "t-shirt", "jacket", "wide-leg-trousers", "fit-kit"],
           stockLocation: true,
           fulfillmentSet: true,
           serviceZones: ["Pakistan", "United Kingdom", "United Arab Emirates", "United States"],
@@ -1074,8 +1145,12 @@ medusaIntegrationTestRunner({
             continue
           }
           expect(chart).toMatchObject({ draft: true, unit: "cm" })
-          expect(chart.rows.map((r: any) => r.size)).toEqual(seedData.sizes.data)
-          expect(chart.columns[0]).toEqual({ key: "chest", label: "Chest width" })
+          expect(chart.rows.map((r: any) => r.size)).toEqual(sizesOf(product.handle === "fit-kit" ? "jersey" : product.handle))
+          expect(chart.columns[0]).toEqual(
+            product.handle === "wide-leg-trousers"
+              ? { key: "waist_relaxed", label: "Waist, relaxed (all round)" }
+              : { key: "chest", label: "Chest width" }
+          )
         }
 
         expect(clean.shipping).toEqual([
@@ -1164,7 +1239,7 @@ medusaIntegrationTestRunner({
             "United States: min_garment_quantity",
             "United States: addon_min_garment_quantity",
           ],
-          sizeCharts: ["jersey", "t-shirt", "jacket", "fit-kit"],
+          sizeCharts: ["jersey", "t-shirt", "jacket", "wide-leg-trousers", "fit-kit"],
           stockLocation: true,
           fulfillmentSet: true,
         })
@@ -1301,8 +1376,8 @@ medusaIntegrationTestRunner({
         })
         const before = await counts()
         expect(before.region).toBe(4)
-        expect(before.product).toBe(5)
-        expect(before.image).toBe(11)
+        expect(before.product).toBe(6)
+        expect(before.image).toBe(13)
         expect(before.stockLocation).toBe(1)
         expect(before.fulfillmentSet).toBe(1)
         expect(before.serviceZone).toBe(4)

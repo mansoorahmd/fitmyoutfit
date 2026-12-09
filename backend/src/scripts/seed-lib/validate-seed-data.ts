@@ -208,6 +208,25 @@ export function validateSeedData(seed: SeedData): string[] {
     if (product.has_sizes && sizes.length === 0) {
       problems.push(`products: "${product.handle}" needs sizes but the size list is empty`)
     }
+    if (product.sizes !== undefined) {
+      if (!product.has_sizes) {
+        problems.push(`products: "${product.handle}" has its own sizes but has_sizes is false`)
+      } else if (!Array.isArray(product.sizes) || product.sizes.length === 0) {
+        problems.push(`products: "${product.handle}" sizes must list at least one size`)
+      } else {
+        for (const size of product.sizes) {
+          if (!sizes.includes(size)) {
+            problems.push(`products: "${product.handle}" size "${size}" is not in the size list`)
+          }
+        }
+        for (const size of duplicates(product.sizes)) {
+          problems.push(`products: "${product.handle}" size "${size}" is listed twice`)
+        }
+      }
+    }
+    if (product.team_orders !== undefined && product.team_orders !== false) {
+      problems.push(`products: "${product.handle}" team_orders must be false or absent`)
+    }
     const images = product.images
     if (!images || !Array.isArray(images.urls)) {
       problems.push(`products: "${product.handle}" needs images: { placeholder, urls }`)
@@ -215,7 +234,8 @@ export function validateSeedData(seed: SeedData): string[] {
       if (images.placeholder !== true) {
         problems.push(`products: "${product.handle}" images must be marked placeholder: true`)
       }
-      if (images.urls.length === 0) {
+      // Stand-in links are optional for a product that has our own picture files.
+      if (images.urls.length === 0 && !(Array.isArray(images.files) && images.files.length > 0)) {
         problems.push(`products: "${product.handle}" needs at least one image URL`)
       }
       for (const url of images.urls) {
@@ -414,8 +434,9 @@ function validateSizeCharts(seed: SeedData): string[] {
     const rowSizes = rows.map((r) => r.size)
     // Every product with a chart lists every size in order: the garments sell them all, and the
     // fit kit holds a sample of each.
-    if (rowSizes.join("|") !== sizes.join("|")) {
-      problems.push(`${label} rows must be the sizes ${sizes.join(", ")} in that order`)
+    const expectedSizes = product.has_sizes && product.sizes ? product.sizes : sizes
+    if (rowSizes.join("|") !== expectedSizes.join("|")) {
+      problems.push(`${label} rows must be the sizes ${expectedSizes.join(", ")} in that order`)
     }
     for (const row of rows) {
       const values = row.values ?? {}

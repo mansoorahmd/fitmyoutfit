@@ -59,6 +59,22 @@ describe("planProductRepair", () => {
     expect(describeRepair(repair)).toEqual([])
   })
 
+  it("repairs the trousers against their own sizes: a complete product needs nothing, a missing one gets four variants", () => {
+    const own = seedFor("wide-leg-trousers").sizes!
+    const complete = (): ExistingSeededProduct => ({
+      id: "prod_t",
+      handle: "wide-leg-trousers",
+      options: [{ id: "opt_size", title: "Size", values: own.map((value, rank) => ({ value, rank })) }],
+      variants: own.map((size) => ({ ...pricedVariant(size), sku: `TROUSERS-${size}` })),
+      sales_channels: [{ id: "sc_1" }],
+      shipping_profile: { id: "sp_1" },
+    })
+    expect(describeRepair(planProductRepair(complete(), seedFor("wide-leg-trousers"), ctx))).toEqual([])
+    const bare = { ...complete(), variants: [] }
+    const repair = planProductRepair(bare, seedFor("wide-leg-trousers"), ctx)
+    expect(repair.createVariants.map((v) => v.sku)).toEqual(["TROUSERS-S", "TROUSERS-M", "TROUSERS-L", "TROUSERS-XL"])
+  })
+
   it("restores the size ranks when the option values have none (interrupted before ranking)", () => {
     const product = completeJersey()
     product.options = [

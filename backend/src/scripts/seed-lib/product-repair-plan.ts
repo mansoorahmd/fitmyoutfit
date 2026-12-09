@@ -26,7 +26,7 @@
  * - sales channel and shipping profile: only a product linked to none.
  */
 import type { PriceTableSeed, ProductSeed } from "../seed-data/types"
-import { buildProductInput, buildSizeRanks, SIZE_OPTION, type VariantInput } from "./build-product-input"
+import { buildProductInput, buildSizeRanks, sizesOfProduct, SIZE_OPTION, type VariantInput } from "./build-product-input"
 
 export type ExistingOptionValue = { id?: string; value: string; rank?: number | null }
 export type ExistingOption = {
@@ -252,8 +252,10 @@ function planOptionValues(
 export function planProductRepair(
   product: ExistingSeededProduct,
   seed: ProductSeed,
-  ctx: RepairContext
+  storeCtx: RepairContext
 ): ProductRepair {
+  // A product with its own size list is repaired against that list, not the store's.
+  const ctx = { ...storeCtx, sizes: sizesOfProduct(seed, storeCtx.sizes) }
   const repair: ProductRepair = {
     productId: product.id,
     handle: product.handle,
