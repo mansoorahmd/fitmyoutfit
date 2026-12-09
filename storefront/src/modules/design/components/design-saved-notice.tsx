@@ -9,7 +9,7 @@ import { designContent } from "@content/design"
  * ?design=saved): the design is saved on this device, and a designed kit
  * cannot be ordered yet. Honest about both; it promises no date.
  */
-export default function DesignSavedNotice() {
+export default function DesignSavedNotice({ teamOrders = true }: { teamOrders?: boolean }) {
   const [open, setOpen] = useState(true)
   if (!open) return null
   const { saved } = designContent
@@ -22,7 +22,7 @@ export default function DesignSavedNotice() {
     >
       <div className="flex-1">
         <p className="type-body font-semibold text-brand-ink">{saved.title}</p>
-        <p className="type-small text-brand-ink-muted">{saved.text}</p>
+        <p className="type-small text-brand-ink-muted">{teamOrders ? saved.text : saved.textDesignOnly}</p>
       </div>
       <button
         type="button"

@@ -29,6 +29,8 @@ export function leaveLinks(input: {
   countryCode: string
   handle: string
   signedIn: boolean
+  /** False for a garment that is not for team orders: no "Team orders" link. Default true. */
+  teamOrders?: boolean
   orderId: string | null
   /** Where "Sign in" brings the visitor back to. */
   returnTo: string
@@ -53,7 +55,7 @@ export function leaveLinks(input: {
   ]
   if (input.signedIn) {
     if (input.orderId) links.push({ id: "order", label: w.thisOrder, href: `${cc}${teamOrderPath(input.orderId)}` })
-    links.push({ id: "team-orders", label: teamOrderContent.nav.label, href: `${cc}${TEAM_ORDERS_PATH}` })
+    if (input.teamOrders !== false) links.push({ id: "team-orders", label: teamOrderContent.nav.label, href: `${cc}${TEAM_ORDERS_PATH}` })
     links.push({ id: "account", label: w.account, href: `${cc}/account` })
   } else {
     links.push({ id: "sign-in", label: w.signIn, href: `${cc}${authHref("signin", { next: input.returnTo })}` })

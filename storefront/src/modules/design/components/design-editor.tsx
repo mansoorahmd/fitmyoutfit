@@ -50,6 +50,7 @@ import { deleteOrderDraft, readOrderDraft, readRawOrderDraft, writeOrderDraft } 
 import { designPath, productReturnPath } from "@lib/editor/paths"
 import { garmentIds, garmentMove, openingGarment, readDeviceRecords } from "@lib/editor/garment-choice"
 import { rememberGarmentNotice, takeGarmentNotice } from "@lib/editor/garment-handoff"
+import { productWording, mergeOverrides } from "@lib/editor/product-wording"
 import { designProductId, earlierModelIds, garmentList, isEarlierModelDesign, type EditorGarment, type EditorProduct } from "@lib/editor/products"
 import { readNotesMessage, type ReadNotesMessage } from "@lib/editor/read-notes"
 import { stableFamilies } from "@lib/editor/stable-fonts"
@@ -299,6 +300,8 @@ export default function DesignEditor({ product: entry, countryCode, fontFamilies
   useLockedPage()
 
   const orderContext = context.order
+  // a garment that is not for team orders (the trousers) has no roster and no team order; absent means it is
+  const teamOrders = context.teamOrders !== false
   const words = teamOrderContent.designer
 
   const [data, setData] = useState<Data | null>(null)
@@ -517,14 +520,15 @@ export default function DesignEditor({ product: entry, countryCode, fontFamilies
       const earlierOnDevice = saved ? false : await hasEarlierDeviceDesign(kv, handle)
       // arriving from another garment's designer: its sentence, once, and no "Continue your last design?"
       const arrival = saved ? takeGarmentNotice(handle) : null
-      latest.current = { design: saved?.design ?? null, teamList: saved?.teamList ?? null }
+      const savedList = teamOrders ? (saved?.teamList ?? null) : null
+      latest.current = { design: saved?.design ?? null, teamList: savedList }
       setStore({ kv, designs, assets, persistent, missing })
       setSession(
         saved
           ? {
               key: 1,
               design: saved.design,
-              teamList: saved.teamList ?? null,
+              teamList: savedList,
               startCard: false,
               // coming back from signing in to finish starting an order, or from another garment: no "Continue your last design?"
               resume: !context.resumeStart && !arrival,
@@ -550,7 +554,7 @@ export default function DesignEditor({ product: entry, countryCode, fontFamilies
     return () => {
       alive = false
     }
-  }, [data, device, handle, entry, orderContext, context.resumeStart, context.requestedGarment])
+  }, [data, device, handle, entry, orderContext, context.resumeStart, context.requestedGarment, teamOrders])
 
   useEffect(() => {
     lockedRef.current = session?.locked ?? false
@@ -639,13 +643,13 @@ export default function DesignEditor({ product: entry, countryCode, fontFamilies
   )
 
   const onTeamListChange = useCallback((list: SavedTeamList) => {
-    if (lockedRef.current) return
+    if (lockedRef.current || !teamOrders) return
     latest.current.teamList = list
     setTouched(true)
     if (orderRef.current) saver.current?.push(list)
     // the device copy holds the list too: with the design for a visitor, and as the unsent draft for an order
     if (latest.current.design) autosave.current?.schedule(latest.current.design)
-  }, [])
+  }, [teamOrders])
 
   const flushDevice = useCallback(async (design: DesignDocument) => {
     latest.current.design = design
@@ -774,11 +778,16 @@ export default function DesignEditor({ product: entry, countryCode, fontFamilies
         return
       }
       await flushDevice(design)
+      // no team order for this garment: the design is saved on this device, and that is the end
+      if (!teamOrders) {
+        leaveToProduct(true)
+        return
+      }
       setDefaultTeamName(design.teamName ?? "")
       setStartStatus({ kind: "idle" })
       setStartStep(context.signedIn ? "start" : "sign-in")
     },
-    [orderContext, session?.locked, orderPage, router, saveAndOpenOrder, flushDevice, context.signedIn],
+    [orderContext, session?.locked, orderPage, router, saveAndOpenOrder, flushDevice, context.signedIn, teamOrders, leaveToProduct],
   )
 
   /** The Done panel's main button: "Continue to the proof" for a draft order, the proof for a locked one, the start step for a new design. */
@@ -898,12 +907,13 @@ export default function DesignEditor({ product: entry, countryCode, fontFamilies
         countryCode,
         handle,
         signedIn: context.signedIn,
+        teamOrders,
         orderId: orderContext?.view.id ?? null,
         returnTo: designerReturnPath(handle, orderContext?.view.id ?? null),
         // the menu's "Change garment" opens the editor's own chooser where the editor offers one
         garments: (data?.garments.length ?? 0) >= 2 && !session?.locked ? "editor" : "page",
       }),
-    [countryCode, handle, context.signedIn, orderContext, data?.garments.length, session?.locked],
+    [countryCode, handle, context.signedIn, teamOrders, orderContext, data?.garments.length, session?.locked],
   )
 
   /** The menu's "Change garment": the press the editor's own garment button would get (it has no way to be opened from outside). */
@@ -945,7 +955,8 @@ export default function DesignEditor({ product: entry, countryCode, fontFamilies
         const target = data.garments.find((g) => g.id === change.garmentId)?.product
         const own = target ? await device.designs.loadDesign(target).catch(() => null) : null
         const design = own?.design ?? change.design
-        const teamList = change.teamList ?? own?.teamList ?? null
+        // a product that is not for team orders keeps no list; a list carried to it is left behind
+        const teamList = move.entry.teamOrders === false ? null : (change.teamList ?? own?.teamList ?? null)
         if (device.persistent) await device.designs.saveDesign(change.garmentId, design, { started: true, teamList }).catch(() => undefined)
         setSavedDesignFlag(move.entry.handle, true, change.garmentId)
         rememberGarmentNotice(move.entry.handle, own ? EDITOR_WORDING.garment.noticeBack.replaceAll("{name}", move.garment.name) : change.notice)
@@ -1043,7 +1054,7 @@ export default function DesignEditor({ product: entry, countryCode, fontFamilies
       initial: session?.teamList ?? null,
       ...(context.sizes ? { sizes: context.sizes } : {}),
       noun: context.noun,
-      minimum: listMinimum(context.region.minimum, context.region.phrase),
+      minimum: teamOrders ? listMinimum(context.region.minimum, context.region.phrase) : null,
       limits: listLimits(view?.limits),
       ...(context.sizeChart
         ? {
@@ -1057,7 +1068,7 @@ export default function DesignEditor({ product: entry, countryCode, fontFamilies
       onReadNotes,
       // The save has its own waiting (the device copy one second, the order's list one second): the list is handed over at once.
       debounceMs: 0,
-      listRequiredToContinue: true,
+      listRequiredToContinue: teamOrders,
       ...(locked && view
         ? {
             locked: {
@@ -1067,7 +1078,7 @@ export default function DesignEditor({ product: entry, countryCode, fontFamilies
           }
         : {}),
     }),
-    [session?.teamList, context.sizes, context.noun, context.region.minimum, context.region.phrase, context.sizeChart, view, locked, lockedPlan, onTeamListChange, onReadNotes],
+    [session?.teamList, context.sizes, context.noun, context.region.minimum, context.region.phrase, context.sizeChart, teamOrders, view, locked, lockedPlan, onTeamListChange, onReadNotes],
   )
 
   const bar = topBarState({ list: listState, device: deviceState, designUnsent, touched })
@@ -1080,8 +1091,9 @@ export default function DesignEditor({ product: entry, countryCode, fontFamilies
     // Inside a team order the chooser offers only the necks of the order's garment, and says how to design another.
     if (orderContext && (data?.garments.length ?? 0) >= 2) overrides.garment = { body: designContent.garments.inOrder } as WordingOverrides["garment"]
     if (locked && lockedPlan?.note === "plain") overrides.teamList = { locked: { note: "{date}" } } as WordingOverrides["teamList"]
-    return Object.keys(overrides).length > 0 ? overrides : undefined
-  }, [orderContext, bar.savedWords, locked, lockedPlan, words.saved, data?.garments.length])
+    const merged = mergeOverrides(productWording(entry), overrides)
+    return Object.keys(merged).length > 0 ? merged : undefined
+  }, [entry, orderContext, bar.savedWords, locked, lockedPlan, words.saved, data?.garments.length])
 
   if (error) {
     return (
@@ -1116,6 +1128,7 @@ export default function DesignEditor({ product: entry, countryCode, fontFamilies
       }}
       data-testid="design-editor"
       data-mode={orderContext ? "order" : "new"}
+      data-roster={teamOrders ? undefined : "off"}
       data-list-state={listState.kind}
     >
       <EditorShell
@@ -1134,6 +1147,7 @@ export default function DesignEditor({ product: entry, countryCode, fontFamilies
         assets={assets}
         teamList={teamListHost}
         wording={wording}
+        {...(entry.textureSize ? { textureSize: entry.textureSize } : {})}
         onDesignChange={onDesignChange}
         saveState={orderContext ? bar.state : deviceState}
         onDone={(design) => void proceed(design)}
@@ -1154,16 +1168,21 @@ export default function DesignEditor({ product: entry, countryCode, fontFamilies
               {STORE_NAME}
             </a>
           ),
-          account: <DesignerMenu links={leaveLinkList} onLeave={leaveTo} onGarments={openGarmentChooser} />,
+          account: <DesignerMenu links={leaveLinkList} onLeave={leaveTo} onGarments={openGarmentChooser} note={teamOrders ? undefined : designContent.leave.noteDesignOnly} />,
           // our own match jersey has no credit line; a model under CC BY (the T-shirt) must
           ...(entry.credit
             ? { credit: <Credit credit={entry.credit} short={false} />, creditShort: <Credit credit={entry.credit} short /> }
             : {}),
-          primaryAction: (design) => (
-            <button type="button" className="fmo-primary" data-done-focus onClick={() => void primary(design)} data-testid="done-continue">
-              {primaryLabel}
-            </button>
-          ),
+          // the Done panel's main action: the next step of a team order; without one the editor's own "Save and go back"
+          ...(teamOrders
+            ? {
+                primaryAction: (design: DesignDocument) => (
+                  <button type="button" className="fmo-primary" data-done-focus onClick={() => void primary(design)} data-testid="done-continue">
+                    {primaryLabel}
+                  </button>
+                ),
+              }
+            : {}),
         }}
       />
       {!orderContext && (

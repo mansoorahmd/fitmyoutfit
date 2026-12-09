@@ -8,7 +8,7 @@ import { listProducts } from "@lib/data/products"
 import { getRegion, listRegions } from "@lib/data/regions"
 import { loadSavedDesign, retrieveTeamOrder } from "@lib/data/team-orders"
 import { designOrderPath, type DesignerContext } from "@lib/editor/designer-context"
-import { editorProductFor, garmentById } from "@lib/editor/products"
+import { editorProductFor, garmentById, offersTeamOrders } from "@lib/editor/products"
 import { editorFontFamilies } from "@lib/editor/fonts"
 import { listMinimum, regionPhrase, teamListSizes, teamNoun } from "@lib/editor/team-list-host"
 import { STORE_NAME } from "@lib/store-config"
@@ -61,6 +61,10 @@ export default async function DesignPage(props: Props) {
   }).then(({ response }) => response.products[0])
   if (!product || !hasProductPage(product)) notFound()
 
+  const teamOrders = offersTeamOrders(entry, product.metadata)
+  // a product that is not for team orders has no order to open
+  if (!teamOrders && first(query.order)) notFound()
+
   const state = await customerState()
   const orderId = first(query.order)
 
@@ -98,7 +102,7 @@ export default async function DesignPage(props: Props) {
     productId: product.id,
     productTitle: product.title ?? entry.shortName,
     sizes: teamListSizes(product.options),
-    noun: teamNoun(entry.shortName),
+    noun: entry.noun ?? teamNoun(entry.shortName),
     sizeChart: parseSizeChart(product.metadata),
     region: {
       id: order?.view.regionId ?? region.id,
@@ -106,7 +110,8 @@ export default async function DesignPage(props: Props) {
       minimum: listMinimum(minimum, regionPhraseOfOrder)?.pieces ?? null,
     },
     signedIn: state.kind === "signed_in",
-    resumeStart: first(query.start) === "1",
+    teamOrders,
+    resumeStart: teamOrders && first(query.start) === "1",
     // a chooser card names its garment; inside a team order the order's design decides
     requestedGarment: orderId ? null : (garmentById(entry, first(query.garment))?.definition ?? null),
     order,
