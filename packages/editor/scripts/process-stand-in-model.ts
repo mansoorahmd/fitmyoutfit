@@ -70,6 +70,7 @@ import { DEFAULT_PACK_OPTIONS, packPieces } from "./model-prep/packing.js";
 import { edgeBandPath, type BandEdge } from "./model-prep/regions.js";
 import { KHRMeshQuantization, quantizationFrame, quantizeNormals, quantizePositions, quantizeUvs } from "./model-prep/quantize.js";
 import { decideUvScale, medianEdgeRatio } from "./model-prep/scale.js";
+import { simplifyMesh } from "./model-prep/simplify.js";
 import { isEdgeStrip, shellHoldsUv, splitShells, uvBoxesOverlap, type ShellStats } from "./model-prep/shells.js";
 
 interface PieceConfig {
@@ -116,6 +117,12 @@ interface Config {
   /** The pieces that show the front and the back (thumbnails, the flat view). */
   views: { front: string; back: string };
   /**
+   * The pieces whose centres tell which way the garment faces (default: pieces named front, back, sleeve_left and
+   * sleeve_right). A garment with other piece names (trousers) names them: `left` and `right` are two pieces
+   * on the wearer's left and right.
+   */
+  orientation?: { front: string; back: string; left?: string; right?: string };
+  /**
    * Placement presets, in the generated pieces' millimetres (copied into the
    * product definition, whose validation checks that each centre lies on its piece).
    */
@@ -128,6 +135,12 @@ interface Config {
   body?: ProductDefinition["body"];
   /** Where new logos and free text go first (E3c; copied into the product definition). */
   placementOrder?: ProductDefinition["placementOrder"];
+  /**
+   * Fewer triangles inside each piece (model-prep/simplify.ts), for a source simulated on a much finer mesh than the
+   * editor shows. `maxErrorMm`: no collapse whose quadric error is above this distance (in mm); the piece's edge
+   * vertices are never touched. Without it every triangle of the source's outer surface is kept.
+   */
+  simplify?: { maxErrorMm: number };
   outlineToleranceMm: number;
   /** How the pieces are packed into the texture (model-prep/packing.ts; default "shelf"). */
   packing?: "shelf" | "skyline" | "best";
@@ -319,6 +332,7 @@ interface Piece3D {
   /** The vertices on the piece's edge, in order. */
   boundary: number[];
   sourceTriangles: number;
+  simplified: { before: number; after: number; maxErrorMm: number } | undefined;
   outerLayer: number;
   flipped: boolean;
   mirror: boolean;
@@ -338,15 +352,15 @@ const pieces3d: Piece3D[] = sourcePieces.map((sp, pieceIndex) => {
       used.push(v);
     }
   }
-  const indices = new Uint32Array(surface.indices.length);
+  let indices: Uint32Array = new Uint32Array(surface.indices.length);
   for (let t = 0; t < surface.indices.length; t += 3) {
     const a = remap.get(surface.indices[t]!)!;
     const b = remap.get(surface.indices[t + 1]!)!;
     const c = remap.get(surface.indices[t + 2]!)!;
     indices.set(choice.flip ? [a, c, b] : [a, b, c], t);
   }
-  const positions = new Float64Array(used.length * 3);
-  const uvs = new Float64Array(used.length * 2);
+  let positions: Float64Array = new Float64Array(used.length * 3);
+  let uvs: Float64Array = new Float64Array(used.length * 2);
   const sourceUvBox = { minU: Infinity, minV: Infinity, maxU: -Infinity, maxV: -Infinity };
   used.forEach((v, k) => {
     positions.set(surface.positions.subarray(v * 3, v * 3 + 3), k * 3);
@@ -356,12 +370,22 @@ const pieces3d: Piece3D[] = sourcePieces.map((sp, pieceIndex) => {
     sourceUvBox.minV = Math.min(sourceUvBox.minV, surface.uvs[v * 2 + 1]!);
     sourceUvBox.maxV = Math.max(sourceUvBox.maxV, surface.uvs[v * 2 + 1]!);
   });
+  // Fewer triangles: the inside only; the edge, with the seams and the outline, stays as it is.
+  let simplified: { before: number; after: number; maxErrorMm: number } | undefined;
+  if (config.simplify) {
+    const result = simplifyMesh({ positions, uvs, indices }, { maxError: config.simplify.maxErrorMm / 1000 });
+    simplified = { before: indices.length / 3, after: result.indices.length / 3, maxErrorMm: result.maxErrorReached * 1000 };
+    positions = result.positions;
+    uvs = result.uvs;
+    indices = result.indices;
+  }
   // A normalised layout to millimetres (CLO's UVs already are).
   const scale = mmPerUv.get(sp.piece.id);
   if (scale !== undefined) for (let k = 0; k < uvs.length; k++) uvs[k] = uvs[k]! * scale;
-  const heights = used.map((_, k) => positions[k * 3 + 1]!);
+  const vertexCount = positions.length / 3;
+  const heights = Array.from({ length: vertexCount }, (_, k) => positions[k * 3 + 1]!);
   const frame = pieceFrame(uvs, heights, indices);
-  const framed = used.map((_, k) => applyFrame(frame, uvs[k * 2]!, uvs[k * 2 + 1]!));
+  const framed = heights.map((_, k) => applyFrame(frame, uvs[k * 2]!, uvs[k * 2 + 1]!));
   const box = bounds(framed);
   const points = framed.map((p) => ({ x: p.x - box.minX, y: p.y - box.minY }));
   // ---- 4. The outline, from the UV mesh's boundary ----
@@ -383,6 +407,7 @@ const pieces3d: Piece3D[] = sourcePieces.map((sp, pieceIndex) => {
     outline,
     boundary: loops[0]!,
     sourceTriangles: surface.indices.length / 3,
+    simplified,
     outerLayer: choice.layer,
     flipped: choice.flip,
     mirror: frame.mirror,
@@ -472,8 +497,16 @@ const centreOf = (id: string) => {
   const k = pieces3d.findIndex((p) => p.config.id === id);
   return k === -1 ? undefined : centroid(meshes[k]!.positions);
 };
+const missingPiece = (id: string): never => {
+  throw new Error(`the orientation check needs a piece "${id}" (name the pieces in the record's "orientation")`);
+};
 const problems = orientationProblems(
-  { front: centreOf("front")!, back: centreOf("back")!, left: centreOf("sleeve_left"), right: centreOf("sleeve_right") },
+  {
+    front: centreOf(config.orientation?.front ?? "front") ?? missingPiece(config.orientation?.front ?? "front"),
+    back: centreOf(config.orientation?.back ?? "back") ?? missingPiece(config.orientation?.back ?? "back"),
+    left: centreOf(config.orientation?.left ?? "sleeve_left"),
+    right: centreOf(config.orientation?.right ?? "sleeve_right"),
+  },
   [hi[0]! - lo[0]!, hi[1]! - lo[1]!, hi[2]! - lo[2]!],
 );
 if (problems.length > 0) throw new Error(`The garment does not face the editor's way (Y up, front +Z, wearer's left +X): ${problems.join("; ")}`);
@@ -579,7 +612,7 @@ for (const p of pieces3d) {
   }
   console.log(
     `  ${p.config.id.padEnd(16)} ${p.width.toFixed(1).padStart(6)} x ${p.height.toFixed(1).padStart(6)} mm, ${String(tris).padStart(5)} triangles ` +
-      `(of ${p.sourceTriangles} in source layer ${p.outerLayer}${p.flipped ? ", winding flipped" : ""}), outline ${p.outline.length} points, ` +
+      `(of ${p.sourceTriangles} in source layer ${p.outerLayer}${p.flipped ? ", winding flipped" : ""}${p.simplified ? `, simplified to ${p.simplified.after} with an error up to ${p.simplified.maxErrorMm.toFixed(3)} mm` : ""}), outline ${p.outline.length} points, ` +
       `area flat ${(areaFlat / 100).toFixed(0)} cm2, on the model ${(area3d * 1e4).toFixed(0)} cm2${p.mirror ? ", mirrored" : ""}${p.halfTurn ? ", turned" : ""}`,
   );
 }

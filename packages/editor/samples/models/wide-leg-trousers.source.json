@@ -1,0 +1,238 @@
+{
+  "about": "Where samples/models/wide-leg-trousers.glb and samples/products/wide-leg-trousers.json come from, and how they are made. Read by scripts/process-stand-in-model.ts (it picks this record by the source file's SHA-256). Our own wide leg trousers, made in Style3D Studio (woven cotton lawn, balloon legs gathered into a cuff, a flat band at the front and an elastic band at the back, side pockets): 10 sewn pattern pieces simulated on Style3D's avatar, exported as GLB in metres, Y up, front +Z, the wearer's left +X, one surface per piece (no thickness), the flat pattern as one 0 to 1 UV layout. The garment is shown alone (no body model), so it is centred and stood on Y = 0 instead of keeping the avatar's frame. The sample is size Medium (waist 28 in relaxed, 46.5 in stretched, length 40 in). The simulated mesh is far finer than the editor needs (178,000 triangles), so each piece's inside is simplified (simplify, model-prep/simplify.ts); its edges, which hold the seams and the outline, are kept.",
+  "source": {
+    "title": "FitMyOutfit wide leg trousers (Style3D export)",
+    "author": "FitMyOutfit",
+    "url": "build/style3d-preview/wide-leg-pants/web-export/trousers.glb in the main checkout (git-ignored; made by the founder in Style3D Studio, not downloaded)",
+    "file": "trousers.glb",
+    "generator": "Style3D Studio",
+    "licence": "FitMyOutfit's own work (pattern and simulation). The avatar it was simulated on is Style3D's and is not in this file.",
+    "bytes": 4988400,
+    "sha256": "5f0696fce5a26d662be6a83600c8446ad962a38373127b5c8de15de04e7b490c"
+  },
+  "input": {
+    "uv": "normalised",
+    "scaleTolerance": 0.04
+  },
+  "output": {
+    "model": "samples/models/wide-leg-trousers.glb",
+    "modelUrl": "/models/wide-leg-trousers.glb",
+    "product": "samples/products/wide-leg-trousers.json",
+    "quantize": true,
+    "keepPosition": false,
+    "copyright": "FitMyOutfit wide leg trousers, our own pattern simulated in Style3D Studio. Processed by packages/editor/scripts/process-stand-in-model.ts: one surface per pattern piece, the baked texture and materials removed, the mesh simplified, UVs re-laid in millimetres at one scale, seams welded, normals and ambient occlusion recomputed.",
+    "generator": "FitMyOutfit packages/editor/scripts/process-stand-in-model.ts (glTF-Transform)"
+  },
+  "simplify": {
+    "maxErrorMm": 3
+  },
+  "product": {
+    "id": "wide-leg-trousers",
+    "name": "Wide Leg Trousers",
+    "palette": {
+      "id": "placeholder-palette",
+      "version": 1
+    }
+  },
+  "teamColors": {
+    "main": {
+      "id": "placeholder-cream",
+      "hex": "#F2EBD9"
+    },
+    "second": {
+      "id": "placeholder-navy",
+      "hex": "#1B2A5C"
+    }
+  },
+  "views": {
+    "front": "front_left",
+    "back": "back_left"
+  },
+  "orientation": {
+    "front": "front_left",
+    "back": "back_left",
+    "left": "front_left",
+    "right": "front_right"
+  },
+  "placementsAbout": "Placement presets in the generated pieces' millimetres (origin top-left, Y down, seen from outside). These trousers carry no player name and no number, so there is no preset for either: only a logo, a crest or a short text, one on the front of each thigh. Each leg's front panel is 459.1 x 941.9 mm; its top edge is at the waistband and its inner edge (the front rise) is on the left of the piece front_left and the right of front_right. The centres are in the middle of the panel, 380 mm below the waistband, below the pleats at the pocket and waist (found by measuring how much the cloth's normal turns inside a 80 x 60 mm window of the committed model: about 25 to 45 degrees there against 60 to 140 near the waist). Balloon legs are never flat: a mark of 120 x 80 mm or less follows the folds, and the editor's own preview shows it as the customer will see it. 'Left' is the wearer's left. PLACEHOLDERS, set for this cut.",
+  "placements": [
+    {
+      "id": "left-thigh",
+      "name": "Front of the left thigh (wearer's left)",
+      "pieceId": "front_left",
+      "centre": {
+        "x": 232,
+        "y": 380
+      },
+      "maxSize": {
+        "width": 120,
+        "height": 80
+      },
+      "roles": [
+        "crest",
+        "sponsor",
+        "graphic",
+        "text",
+        "team-name"
+      ],
+      "side": "front",
+      "fontSize": 30
+    },
+    {
+      "id": "right-thigh",
+      "name": "Front of the right thigh (wearer's right)",
+      "pieceId": "front_right",
+      "centre": {
+        "x": 227,
+        "y": 380
+      },
+      "maxSize": {
+        "width": 120,
+        "height": 80
+      },
+      "roles": [
+        "crest",
+        "sponsor",
+        "graphic",
+        "text",
+        "team-name"
+      ],
+      "side": "front",
+      "fontSize": 30
+    }
+  ],
+  "printAreasAbout": "Print areas (N6): where items may be printed on each piece, a rectangle in the piece's millimetres. PLACEHOLDERS until the factories give their real print areas. Only the four leg panels have one: the front panels' lower part (330 to 750 mm below the waistband, 60 mm in from each side), where the cloth hangs free of the pleats and pocket seams. The bands, cuffs and pocket pieces have none (so the piece's whole box is the limit there): nothing in the product places an item on them.",
+  "printAreas": {
+    "front_left": {
+      "x": 60,
+      "y": 330,
+      "width": 340,
+      "height": 420
+    },
+    "front_right": {
+      "x": 59,
+      "y": 330,
+      "width": 340,
+      "height": 420
+    }
+  },
+  "minItemSizeAbout": "The smallest an item may be, the shorter side of its box in mm, per kind of item (E3c). PLACEHOLDERS until the factories give their smallest printable sizes. The jerseys' values.",
+  "minItemSize": {
+    "text": 10,
+    "number": 25,
+    "logo": 15,
+    "clipart": 15
+  },
+  "placementOrderAbout": "Where new items go first (E3c): a logo goes on the front of the left thigh, then the right; free text on the right thigh first, then the left.",
+  "placementOrder": {
+    "logo": [
+      "left-thigh",
+      "right-thigh"
+    ],
+    "text": [
+      "right-thigh",
+      "left-thigh"
+    ]
+  },
+  "outlineToleranceMm": 0.1,
+  "packing": "best",
+  "weldToleranceMm": 1.1,
+  "pieces": [
+    {
+      "id": "front_left",
+      "name": "Front, left leg",
+      "sourceMesh": "front_L_front",
+      "zone": "body",
+      "bands": []
+    },
+    {
+      "id": "front_right",
+      "name": "Front, right leg",
+      "sourceMesh": "front_R_front",
+      "zone": "body",
+      "bands": []
+    },
+    {
+      "id": "back_left",
+      "name": "Back, left leg",
+      "sourceMesh": "back_L_front",
+      "zone": "body",
+      "bands": []
+    },
+    {
+      "id": "back_right",
+      "name": "Back, right leg",
+      "sourceMesh": "back_R_front",
+      "zone": "body",
+      "bands": []
+    },
+    {
+      "id": "side_left",
+      "name": "Pocket side, left",
+      "sourceMesh": "side_L_front",
+      "zone": "body",
+      "bands": []
+    },
+    {
+      "id": "side_right",
+      "name": "Pocket side, right",
+      "sourceMesh": "side_R_front",
+      "zone": "body",
+      "bands": []
+    },
+    {
+      "id": "waistband_front",
+      "name": "Waistband, front (flat)",
+      "sourceMesh": "belt_front_front",
+      "zone": "waistband",
+      "bands": []
+    },
+    {
+      "id": "waistband_back",
+      "name": "Waistband, back (elastic)",
+      "sourceMesh": "belt_back_front",
+      "zone": "waistband",
+      "bands": []
+    },
+    {
+      "id": "cuff_left",
+      "name": "Left cuff",
+      "sourceMesh": "cuff_L_front",
+      "zone": "cuffs",
+      "bands": []
+    },
+    {
+      "id": "cuff_right",
+      "name": "Right cuff",
+      "sourceMesh": "cuff_R_front",
+      "zone": "cuffs",
+      "bands": []
+    }
+  ],
+  "zones": [
+    {
+      "id": "body",
+      "name": "Body",
+      "defaultColor": {
+        "id": "placeholder-cream",
+        "hex": "#F2EBD9"
+      }
+    },
+    {
+      "id": "waistband",
+      "name": "Waistband",
+      "defaultColor": {
+        "id": "placeholder-cream",
+        "hex": "#F2EBD9"
+      }
+    },
+    {
+      "id": "cuffs",
+      "name": "Cuffs",
+      "defaultColor": {
+        "id": "placeholder-cream",
+        "hex": "#F2EBD9"
+      }
+    }
+  ]
+}

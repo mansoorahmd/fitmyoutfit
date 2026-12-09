@@ -116,13 +116,15 @@ async function loadGarments(): Promise<GarmentChoice[]> {
     "match-jersey-vneck": { group: "match-jersey", groupName: "Jersey", variant: "V-neck", picture: "/pictures/match-jersey-vneck.png" },
     "match-jersey-round": { group: "match-jersey", groupName: "Jersey", variant: "Round neck", picture: "/pictures/match-jersey-round.png" },
   };
+  // Garments with a card of their own and our own picture (T1: the trousers).
+  const PICTURES: Record<string, string> = { "wide-leg-trousers": "/pictures/wide-leg-trousers.png" };
   const shown = DEMO_PRODUCTS.filter((p) => p.id !== "placeholder-jersey");
   return Promise.all(
     shown.map(async (p) => {
       const checked = validateProductDefinition(await fetchJson(productUrl(p.id)));
       if (!checked.ok) throw new Error(`product ${p.id}: ${checked.errors.map((e) => e.message).join("; ")}`);
       const own = GROUPS[p.id];
-      return { id: p.id, name: own ? `${own.groupName}, ${own.variant}` : p.shortName === "T-shirt" ? "T-shirt" : "Football jersey", ...(own ?? {}), product: checked.value };
+      return { id: p.id, name: own ? `${own.groupName}, ${own.variant}` : (p.chooserName ?? (p.shortName === "T-shirt" ? "T-shirt" : "Football jersey")), ...(own ?? {}), ...(PICTURES[p.id] ? { picture: PICTURES[p.id] } : {}), product: checked.value };
     }),
   );
 }
@@ -283,7 +285,7 @@ function EditorPage({ data, demoProduct, handoff, onChooseGarment }: { data: Dem
   const teamListHost = useMemo(
     () => ({
       initial: session?.teamList ?? null,
-      noun: { one: demoProduct.shortName.toLowerCase(), many: `${demoProduct.shortName.toLowerCase()}s` },
+      noun: { one: demoProduct.shortName.toLowerCase(), many: demoProduct.plural ?? `${demoProduct.shortName.toLowerCase()}s` },
       minimum: REGION.minimum > 0 ? { pieces: REGION.minimum, region: REGION.name } : null,
       ...(LIST_REQUIRED ? { listRequiredToContinue: true } : {}),
       ...(SIGNED_ON ? { locked: { signedOn: SIGNED_ON, onChangeList: () => window.alert("In the store this starts a new proof.") } } : {}),
@@ -291,7 +293,7 @@ function EditorPage({ data, demoProduct, handoff, onChooseGarment }: { data: Dem
       // The device save has its own second of waiting: the list is handed over at once.
       debounceMs: 0,
     }),
-    [session?.teamList, onTeamListChange, demoProduct.shortName],
+    [session?.teamList, onTeamListChange, demoProduct.shortName, demoProduct.plural],
   );
 
   const onDone = useCallback((design: DesignDocument) => {

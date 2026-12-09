@@ -23,6 +23,10 @@ export interface DemoProduct {
   label: string;
   /** The garment's name in the editor ("Jersey"): the top bar and the stage's description. */
   shortName: string;
+  /** The plural of the garment's short name for the team list's sentences ("trousers"); default: the name and an "s". */
+  plural?: string;
+  /** The garment's name on its card in the garment chooser, when it is not "T-shirt" or "Football jersey" (the demo's two stand-ins). */
+  chooserName?: string;
   /** Null for a model we made ourselves. */
   credit: ModelCredit | null;
 }
@@ -58,6 +62,8 @@ export const DEMO_PRODUCTS: readonly DemoProduct[] = [
       changed: true,
     },
   },
+  // T1: our own wide leg trousers (made in Style3D), shown alone (no body). Ours: no credit line.
+  { id: "wide-leg-trousers", label: "Wide leg trousers", shortName: "Trousers", chooserName: "Wide leg trousers", plural: "trousers", credit: null },
   { id: "placeholder-jersey", label: "Placeholder (generated)", shortName: "Jersey", credit: null },
 ];
 
