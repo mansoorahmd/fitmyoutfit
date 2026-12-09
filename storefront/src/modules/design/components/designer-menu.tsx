@@ -17,11 +17,14 @@ export default function DesignerMenu({
   links,
   onLeave,
   onGarments,
+  note,
 }: {
   links: LeaveLink[]
   onLeave: (href: string) => void
   /** Opens the editor's garment chooser; false when it could not (the link then leads to the chooser page as before). */
   onGarments?: () => boolean
+  /** The sentence under the title, when the garment's own differs (no team list). */
+  note?: string
 }) {
   const [open, setOpen] = useState(false)
   const root = useRef<HTMLDivElement>(null)
@@ -66,7 +69,7 @@ export default function DesignerMenu({
           className="fixed right-2 top-14 z-40 flex w-[min(320px,calc(100vw-16px))] flex-col gap-1 rounded-card border border-brand-border bg-white p-2 text-brand-ink shadow-xl"
           data-testid="designer-menu-panel"
         >
-          <p className="px-3 pb-1 pt-2 type-small text-brand-ink-muted">{words.note}</p>
+          <p className="px-3 pb-1 pt-2 type-small text-brand-ink-muted">{note ?? words.note}</p>
           <ul className="flex flex-col">
             {links.map((link) => (
               <li key={link.id}>

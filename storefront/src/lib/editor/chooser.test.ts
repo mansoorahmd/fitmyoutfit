@@ -11,16 +11,18 @@ import { hasSavedDesign, hasSavedGarmentDesign, setSavedDesignFlag } from "./sav
 const samples = resolve(import.meta.dirname, "../../../../packages/editor/samples")
 const jersey = editorProductFor("jersey")!
 const tshirt = editorProductFor("t-shirt")!
+const trousers = editorProductFor("wide-leg-trousers")!
 
 describe("one chooser card per garment", () => {
-  const products = [{ handle: "jacket" }, { handle: "t-shirt" }, { handle: "fit-kit" }, { handle: "jersey" }, { handle: null }] as { handle: string }[]
+  const products = [{ handle: "wide-leg-trousers" }, { handle: "jacket" }, { handle: "t-shirt" }, { handle: "fit-kit" }, { handle: "jersey" }, { handle: null }] as { handle: string }[]
 
-  it("three cards: the jersey's two necks, then the T-shirt, named as the garments are", () => {
+  it("four cards: the jersey's two necks, the T-shirt, then the trousers, named as the garments are", () => {
     const cards = chooserCards(products)
     expect(cards.map((c) => [c.garmentId, c.name, c.product.handle])).toEqual([
       ["match-jersey-vneck", "Jersey, V-neck", "jersey"],
       ["match-jersey-round", "Jersey, round neck", "jersey"],
       ["stand-in-tshirt", "T-shirt", "t-shirt"],
+      ["wide-leg-trousers", "Wide Leg Trousers", "wide-leg-trousers"],
     ])
   })
 
@@ -30,8 +32,9 @@ describe("one chooser card per garment", () => {
       "/api/editor-assets/pictures/products/jersey-vneck-front.webp",
       "/api/editor-assets/pictures/products/jersey-round-front.webp",
       "/api/editor-assets/pictures/products/tshirt-front.webp",
+      "/api/editor-assets/pictures/products/trousers-front.webp",
     ])
-    for (const g of [...jersey.garments, ...tshirt.garments]) {
+    for (const g of [...jersey.garments, ...tshirt.garments, ...trousers.garments]) {
       expect(resolveEditorAsset(g.productPicture!.split("/"))).toEqual({ relative: g.productPicture, type: "image/webp" })
       expect(existsSync(resolve(samples, g.productPicture!))).toBe(true)
     }
@@ -56,6 +59,7 @@ describe("one chooser card per garment", () => {
       "/design/jersey?garment=match-jersey-vneck",
       "/design/jersey?garment=match-jersey-round",
       "/design/t-shirt",
+      "/design/wide-leg-trousers",
     ])
     expect(chooserCardHref("jersey")).toBe("/design/jersey")
     expect(chooserCardHref("jersey", "stand-in-tshirt")).toBe("/design/jersey")

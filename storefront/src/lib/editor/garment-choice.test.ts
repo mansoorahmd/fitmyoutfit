@@ -10,9 +10,9 @@ const jersey = editorProductFor("jersey")!
 const tshirt = editorProductFor("t-shirt")!
 
 describe("the garments the store hands to the editor", () => {
-  it("outside a team order: the jersey's two necks as one group, then the T-shirt", () => {
+  it("outside a team order: the jersey's two necks as one group, then the T-shirt, then the trousers", () => {
     const list = garmentList(jersey, { inOrder: false })
-    expect(list.map((g) => g.id)).toEqual(["match-jersey-vneck", "match-jersey-round", "stand-in-tshirt"])
+    expect(list.map((g) => g.id)).toEqual(["match-jersey-vneck", "match-jersey-round", "stand-in-tshirt", "wide-leg-trousers"])
     expect(list.slice(0, 2).map((g) => [g.group, g.groupName, g.variant, g.name])).toEqual([
       ["jersey", "Jersey", "V-neck", "Jersey, V-neck"],
       ["jersey", "Jersey", "Round neck", "Jersey, round neck"],
@@ -20,6 +20,9 @@ describe("the garments the store hands to the editor", () => {
     // the T-shirt is its own card
     expect(list[2]).toMatchObject({ id: "stand-in-tshirt", name: "T-shirt", handle: "t-shirt" })
     expect(list[2]!.group).toBeUndefined()
+    // the trousers are another card, with the editor's own thumbnail
+    expect(list[3]).toMatchObject({ id: "wide-leg-trousers", name: "Wide Leg Trousers", handle: "wide-leg-trousers", picture: "pictures/wide-leg-trousers.png" })
+    expect(list[3]!.group).toBeUndefined()
   })
 
   it("has the same list from the T-shirt's designer", () => {
@@ -52,6 +55,7 @@ describe("the garments the store hands to the editor", () => {
   it("inside a team order: only the necks of the order's product; a product with one garment offers nothing", () => {
     expect(garmentList(jersey, { inOrder: true }).map((g) => g.id)).toEqual(["match-jersey-vneck", "match-jersey-round"])
     expect(garmentList(tshirt, { inOrder: true })).toEqual([])
+    expect(garmentList(editorProductFor("wide-leg-trousers")!, { inOrder: true })).toEqual([])
   })
 })
 

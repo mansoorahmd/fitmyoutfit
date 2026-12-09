@@ -63,7 +63,7 @@ import DesignPage from "../app/[countryCode]/(design)/design/[handle]/page"
 
 describe("which product has which model", () => {
   it("the jersey is our own match jersey (V-neck) with the body under it and no credit line; the T-shirt keeps its stand-in and credit", () => {
-    expect(editorHandles()).toEqual(["jersey", "t-shirt"])
+    expect(editorHandles()).toEqual(["jersey", "t-shirt", "wide-leg-trousers"])
     expect(editorProductFor("jersey")).toMatchObject({
       handle: "jersey",
       definition: "match-jersey-vneck",

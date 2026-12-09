@@ -1,6 +1,6 @@
 import React, { Suspense } from "react"
 
-import { editorProductFor } from "@lib/editor/products"
+import { editorProductFor, offersTeamOrders } from "@lib/editor/products"
 import { hasRelatedProducts } from "@lib/util/product-page"
 import DesignButton from "@modules/design/components/design-button"
 import DesignSavedNotice from "@modules/design/components/design-saved-notice"
@@ -52,7 +52,8 @@ const ProductTemplate: React.FC<ProductTemplateProps> = ({
   }
 
   // Only a product that has a 3D model gets the designer's button.
-  const hasDesigner = !!editorProductFor(product.handle)
+  const designerEntry = editorProductFor(product.handle)
+  const hasDesigner = !!designerEntry
 
   return (
     <div className={productLayout.page} data-testid="product-container">
@@ -68,7 +69,7 @@ const ProductTemplate: React.FC<ProductTemplateProps> = ({
         <div className={productLayout.buy} data-testid="product-buy-column">
           <div className="flex flex-col gap-4">
             <ProductInfo product={product} />
-            {hasDesigner && designSaved && <DesignSavedNotice />}
+            {hasDesigner && designSaved && <DesignSavedNotice teamOrders={offersTeamOrders(designerEntry, product.metadata)} />}
             {hasDesigner && <DesignButton handle={product.handle} />}
             <Suspense
               fallback={
