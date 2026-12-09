@@ -21,6 +21,7 @@ import {
   applyTemplate,
   createDesign,
   fontsReady,
+  setZoneTeamColor,
   updateLayer,
   validateFontCatalog,
   validatePalette,
@@ -33,7 +34,14 @@ import {
   type Palette,
   type ProductDefinition,
 } from "../src";
-import { PICTURE_GARMENTS, PICTURE_MAX_BYTES, PICTURE_SIZE, alphaBox, layoutPictures, pictureFileName, qualitySteps, type Box, type PictureGarment, type PictureSide } from "./pictures-layout";
+import { PICTURE_GARMENTS, PICTURE_MAX_BYTES, PICTURE_SIZE, alphaBox, layoutPictureSets, pictureFileName, qualitySteps, type Box, type PictureGarment, type PictureSide } from "./pictures-layout";
+
+/**
+ * The garments to render: all of them, or only those named in `?pictures=1&only=trousers` (comma-separated file-name
+ * prefixes). The sets keep their own scales, so rendering one set leaves the other set's pictures as they are.
+ */
+const ONLY = new URLSearchParams(window.location.search).get("only");
+const garments = ONLY ? PICTURE_GARMENTS.filter((g) => ONLY.split(",").includes(g.name)) : PICTURE_GARMENTS;
 
 /** The render's edge in CSS pixels; the browser's device pixel ratio makes it larger still. */
 const RENDER = 1800;
@@ -78,9 +86,13 @@ async function loadKit(garment: PictureGarment, palette: Palette, fonts: FontCat
     return { id: found.id, hex: found.hex };
   };
   const base = createDesign(product, { teamColors: { main: colour(KIT.main), second: colour(KIT.second) }, teamName: "", samplePlayer: SAMPLE });
-  const tpl = validateTemplate(await fetchJson(`/templates/${garment.productId}/${garment.template}.json`), { product, fonts });
-  if (!tpl.ok) throw new Error(`template ${garment.template}: ${tpl.errors.map((e) => e.message).join("; ")}`);
-  let design = applyTemplate(base, tpl.value, { product, fonts });
+  let design = base;
+  if (garment.template) {
+    const tpl = validateTemplate(await fetchJson(`/templates/${garment.productId}/${garment.template}.json`), { product, fonts });
+    if (!tpl.ok) throw new Error(`template ${garment.template}: ${tpl.errors.map((e) => e.message).join("; ")}`);
+    design = applyTemplate(base, tpl.value, { product, fonts });
+  }
+  for (const [zone, role] of Object.entries(garment.zoneColours ?? {})) design = setZoneTeamColor(design, zone, role);
   if (garment.numberSize) {
     for (const layer of design.layers) if (layer.role === "player-number") design = updateLayer(design, layer.id, { fontSize: garment.numberSize }, { product });
   }
@@ -161,12 +173,13 @@ function PicturesPage() {
   useEffect(() => {
     Promise.all([fetchJson("/palettes/placeholder-palette.json"), fetchJson("/fonts/placeholder-fonts.json")])
       .then(async ([paletteJson, fontsJson]) => {
+        if (garments.length === 0) throw new Error(`no garment is named "${ONLY}" (known: ${PICTURE_GARMENTS.map((g) => g.name).join(", ")})`);
         const palette = validatePalette(paletteJson);
         const catalogue = validateFontCatalog(fontsJson);
         if (!palette.ok) throw new Error(palette.errors.map((e) => e.message).join("; "));
         if (!catalogue.ok) throw new Error(catalogue.errors.map((e) => e.message).join("; "));
         setFonts(catalogue.value);
-        setKits(await Promise.all(PICTURE_GARMENTS.map((g) => loadKit(g, palette.value, catalogue.value))));
+        setKits(await Promise.all(garments.map((g) => loadKit(g, palette.value, catalogue.value))));
       })
       .catch(fail);
   }, [fail]);
@@ -207,8 +220,10 @@ function PicturesPage() {
         }
         setStatus("Placing and encoding...");
         const source = shots.current[0]!.copy.width;
-        const { placements } = layoutPictures(
+        // Two shots per garment (front, back); the garments of one set share one scale.
+        const placements = layoutPictureSets(
           shots.current.map((s) => s.box),
+          shots.current.map((_, i) => garments[Math.floor(i / 2)]!.set ?? "tops"),
           source,
         );
         const out: RenderedPicture[] = [];

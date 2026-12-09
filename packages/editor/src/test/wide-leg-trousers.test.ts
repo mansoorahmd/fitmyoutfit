@@ -303,7 +303,7 @@ describe("wide leg trousers: pieces, UVs and millimetres", () => {
     }
   });
 
-  it("keeps the garment's area within a few per cent of the flat pattern's, piece by piece (the elastic back band reads 9% under: it is stretched flat on the model's waist)", () => {
+  it("keeps the garment's area within a few per cent of the flat pattern's, piece by piece (the gathered elastic back band reads 10% under: 7% in the source, and the simplification smooths its small ruffles)", () => {
     for (const id of PIECES) {
       const p = piece(id);
       const { pos, uvs, idx } = meshes.get(id)!;

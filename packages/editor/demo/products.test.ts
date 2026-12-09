@@ -25,6 +25,13 @@ describe("the demo's products", () => {
     const png = readFileSync(resolve(root, "samples/pictures/wide-leg-trousers.png"));
     expect(png.subarray(1, 4).toString("latin1")).toBe("PNG");
     expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([162, 162]);
+    // The store's product pictures: 1200 x 1200 WebP, at most 200 KB each (G5's size and limit).
+    for (const name of ["trousers-front", "trousers-back"]) {
+      const webp = readFileSync(resolve(root, `samples/pictures/products/${name}.webp`));
+      expect(webp.subarray(0, 4).toString("latin1")).toBe("RIFF");
+      expect(webp.subarray(8, 12).toString("latin1")).toBe("WEBP");
+      expect(webp.length).toBeLessThanOrEqual(200 * 1024);
+    }
   });
 
   it("names only products whose definition and model are in samples/", () => {

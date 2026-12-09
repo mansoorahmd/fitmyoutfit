@@ -10,8 +10,16 @@ export interface PictureGarment {
   productId: string;
   /** The name in the file names. */
   name: string;
-  /** The product's own template the kit uses. */
-  template: string;
+  /** The product's own template the kit uses (none for a product without templates: the trousers). */
+  template?: string;
+  /**
+   * The garments laid out with one scale between them (default "tops": the jerseys and the T-shirt, which are
+   * about as tall as each other). Trousers are a third taller, so at the tops' scale they would not fit the
+   * picture; they are their own set, and fill the picture the way the tallest top does.
+   */
+  set?: string;
+  /** Zones painted in a team colour of the kit, by zone id (for a product with no template to paint them). */
+  zoneColours?: Record<string, "main" | "second">;
   /** The back number's font size in pattern mm, when the product's default is too wide for this model's back (the stand-in T-shirt's number wraps over the side seam at 215). */
   numberSize?: number;
 }
@@ -20,6 +28,8 @@ export const PICTURE_GARMENTS: readonly PictureGarment[] = [
   { productId: "match-jersey-vneck", name: "jersey-vneck", template: "classic" },
   { productId: "match-jersey-round", name: "jersey-round", template: "classic" },
   { productId: "stand-in-tshirt", name: "tshirt", template: "band", numberSize: 165 },
+  // T1: the wide leg trousers, on their own scale; navy body, white waistband and cuffs, no lettering (they carry no name and number).
+  { productId: "wide-leg-trousers", name: "trousers", set: "trousers", zoneColours: { body: "main", waistband: "second", cuffs: "second" } },
 ];
 
 /** The picture's edge in pixels, and how much of it the garment fills (its taller side, over the whole set). */
@@ -88,6 +98,26 @@ export function layoutPictures(boxes: readonly Box[], source: number, size = PIC
     return { x: size / 2 - cx, y: size / 2 - cy, width: source * scale, height: source * scale };
   });
   return { scale, placements };
+}
+
+/**
+ * `layoutPictures` once per set of garments (`sets[i]` is the set of `boxes[i]`), placements in the order of the boxes:
+ * the garments of a set share one scale, another set has its own.
+ */
+export function layoutPictureSets(boxes: readonly Box[], sets: readonly string[], source: number): Placement[] {
+  if (boxes.length !== sets.length) throw new Error("one set name per picture");
+  const out: Placement[] = new Array<Placement>(boxes.length);
+  for (const set of new Set(sets)) {
+    const members = boxes.flatMap((b, i) => (sets[i] === set ? [i] : []));
+    const { placements } = layoutPictures(
+      members.map((i) => boxes[i]!),
+      source,
+    );
+    members.forEach((i, k) => {
+      out[i] = placements[k]!;
+    });
+  }
+  return out;
 }
 
 /** The sizes (in bytes) a WebP encoding is tried at: the quality to start from, going down by `step` until it fits. */

@@ -3,8 +3,11 @@
 //
 //   npm run dev -w packages/editor          (the demo, on http://localhost:5173; or another port with --port on vite)
 //   node packages/editor/scripts/render-pictures.mjs [--url http://localhost:5173] [--chrome <path to chrome.exe>]
-//        [--out <folder>] [--debug-port 9222] [--software]
+//        [--out <folder>] [--debug-port 9222] [--software] [--only <garment names, comma-separated>]
 //
+// --only trousers renders (and writes) only the pictures of the named garments (the names in the file names:
+// jersey-vneck, jersey-round, tshirt, trousers); the other files are left as they are. The tops share one scale and
+// the trousers have their own, so rendering the trousers alone does not change the tops' pictures.
 // --software renders with the software rasteriser instead of the GPU (slower; the lights are the same).
 import { spawn } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -23,6 +26,7 @@ const base = option("url", "http://localhost:5173").replace(/\/$/, "");
 const out = resolve(option("out", join(here, "..", "samples", "pictures", "products")));
 const debugPort = Number(option("debug-port", "9222"));
 const software = args.includes("--software");
+const only = option("only", "");
 const CHROMES = [
   option("chrome", ""),
   "C:/Program Files/Google/Chrome/Application/chrome.exe",
@@ -94,7 +98,7 @@ async function main() {
   };
 
   await send("Emulation.setDeviceMetricsOverride", { width: 1800, height: 1800, deviceScaleFactor: 1, mobile: false });
-  await send("Page.navigate", { url: `${base}/?pictures=1` });
+  await send("Page.navigate", { url: `${base}/?pictures=1${only ? `&only=${encodeURIComponent(only)}` : ""}` });
   const started = Date.now();
   let result = null;
   while (Date.now() - started < 300_000) {

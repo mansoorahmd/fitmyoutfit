@@ -1,14 +1,30 @@
 import { describe, expect, it } from "vitest";
-import { PICTURE_FILL, PICTURE_GARMENTS, PICTURE_SIZE, alphaBox, layoutPictures, pictureFileName, qualitySteps } from "./pictures-layout";
+import { PICTURE_FILL, PICTURE_GARMENTS, PICTURE_SIZE, alphaBox, layoutPictureSets, layoutPictures, pictureFileName, qualitySteps } from "./pictures-layout";
 
 describe("pictureFileName", () => {
   it("names a picture by garment and side", () => {
     expect(pictureFileName("jersey-vneck", "front")).toBe("jersey-vneck-front.webp");
     expect(pictureFileName("tshirt", "back")).toBe("tshirt-back.webp");
   });
-  it("gives the six files the store expects", () => {
+  it("gives the eight files the store expects: six of the jerseys and the T-shirt (G5), two of the trousers (T1)", () => {
     const names = PICTURE_GARMENTS.flatMap((g) => (["front", "back"] as const).map((s) => pictureFileName(g.name, s)));
-    expect(names).toEqual(["jersey-vneck-front.webp", "jersey-vneck-back.webp", "jersey-round-front.webp", "jersey-round-back.webp", "tshirt-front.webp", "tshirt-back.webp"]);
+    expect(names).toEqual([
+      "jersey-vneck-front.webp",
+      "jersey-vneck-back.webp",
+      "jersey-round-front.webp",
+      "jersey-round-back.webp",
+      "tshirt-front.webp",
+      "tshirt-back.webp",
+      "trousers-front.webp",
+      "trousers-back.webp",
+    ]);
+  });
+  it("puts the trousers in a set of their own and gives them no template (they have none)", () => {
+    const trousers = PICTURE_GARMENTS.find((g) => g.name === "trousers")!;
+    expect(trousers.set).toBe("trousers");
+    expect(trousers.template).toBeUndefined();
+    expect(trousers.zoneColours).toEqual({ body: "main", waistband: "second", cuffs: "second" });
+    for (const g of PICTURE_GARMENTS.filter((x) => x.name !== "trousers")) expect(g.set).toBeUndefined();
   });
 });
 
@@ -61,5 +77,24 @@ describe("qualitySteps", () => {
     expect(steps[0]).toBe(0.92);
     expect(steps.at(-1)!).toBeGreaterThanOrEqual(0.5);
     expect(steps.every((q, i) => i === 0 || q < steps[i - 1]!)).toBe(true);
+  });
+});
+
+describe("layoutPictureSets", () => {
+  it("gives each set its own scale, in the order of the pictures", () => {
+    const tall = { left: 100, top: 100, right: 700, bottom: 1500 };
+    const short = { left: 100, top: 100, right: 800, bottom: 900 };
+    const placements = layoutPictureSets([short, short, tall, tall], ["tops", "tops", "trousers", "trousers"], 1800);
+    const alone = layoutPictures([tall], 1800).placements[0]!;
+    expect(placements[2]).toEqual(alone);
+    expect(placements[3]).toEqual(alone);
+    expect(placements[0]).toEqual(layoutPictures([short, short], 1800).placements[0]);
+    // Alone, the tall garment is bigger on the picture than it would be at the tops' scale: its own scale, not the set's.
+    expect(placements[2]!.width).not.toBeCloseTo(placements[0]!.width);
+  });
+  it("is the same as layoutPictures for one set, and refuses a missing set name", () => {
+    const boxes = [{ left: 10, top: 20, right: 500, bottom: 900 }, { left: 30, top: 40, right: 600, bottom: 800 }];
+    expect(layoutPictureSets(boxes, ["a", "a"], 1800)).toEqual(layoutPictures(boxes, 1800).placements);
+    expect(() => layoutPictureSets(boxes, ["a"], 1800)).toThrow();
   });
 });
