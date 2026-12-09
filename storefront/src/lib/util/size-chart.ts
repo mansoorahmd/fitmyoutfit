@@ -108,7 +108,7 @@ const CM_PER_INCH = 2.54
 
 /**
  * A measurement in the unit the visitor chose. In the chart's own unit it
- * is shown as stored, with no rounding; converted, to 1 decimal place
+ * is shown as stored (a value with more than two decimals, one decimal); converted, to 1 decimal place
  * (cm ÷ 2.54 for inches). Null stays null ("not measured").
  */
 export const displayMeasurement = (
@@ -120,7 +120,8 @@ export const displayMeasurement = (
     return null
   }
   if (stored === shown) {
-    return String(value)
+    // as stored, unless it has more than two decimals (36.195 from a conversion): then one decimal
+    return Math.abs(value * 100 - Math.round(value * 100)) < 1e-6 ? String(value) : String(Number(value.toFixed(1)))
   }
   const converted = shown === "in" ? value / CM_PER_INCH : value * CM_PER_INCH
   return converted.toFixed(1)

@@ -1,7 +1,7 @@
 // PLACEHOLDER: which product has which 3D model, in one place. Replace this
 // file with product data (a field of the Medusa product) when the real
 // models arrive. Until then the handles of the seeded products are matched
-// here, and only the jersey and the T-shirt have a model; the jacket and the
+// here, and only the jersey, the T-shirt and the wide leg trousers have a model; the jacket and the
 // fit kit have none, so they get no designer.
 //
 // The jersey is our own match jersey (V-neck, with the person under it: the
@@ -64,6 +64,18 @@ export type EditorProduct = {
   bodyFile?: string
   /** What the model's licence asks to show, wherever the model is shown; null when our own model needs none. */
   credit: ModelCredit | null
+  /**
+   * The garment's noun in the team list's sentences, when "<short name>s" is not it ("trousers" and "trousers", never
+   * "trouserss"). Absent: the short name in lower case and an "s".
+   */
+  noun?: { one: string; many: string }
+  /** The 3D texture's size for this product (the editor's default is 2048): larger cloth needs more pixels for the same print detail. */
+  textureSize?: number
+  /**
+   * False: the product is not for team orders (no roster, no player names and numbers, no "Add to team order"): its
+   * designer saves the design on the device and goes back to the product page. Absent: a team-order product.
+   */
+  teamOrders?: false
 }
 
 /**
@@ -126,12 +138,42 @@ const EDITOR_PRODUCTS: readonly EditorProduct[] = [
       changed: true,
     },
   },
+  // T1: our own wide leg trousers (woven cotton, balloon legs into a cuff), alone (no body model), no credit: the
+  // model is ours. Not a team-order product: no player names and numbers, so no roster and no team order. The cloth
+  // is larger than a jersey's, so the texture is 4096 (at 2048 the print detail is half as fine).
+  {
+    handle: "wide-leg-trousers",
+    definition: "wide-leg-trousers",
+    modelFile: "wide-leg-trousers.glb",
+    garments: [
+      {
+        definition: "wide-leg-trousers",
+        modelFile: "wide-leg-trousers.glb",
+        name: "Wide Leg Trousers",
+        picture: "pictures/wide-leg-trousers.png",
+        productPicture: "pictures/products/trousers-front.webp",
+      },
+    ],
+    shortName: "Trousers",
+    noun: { one: "trousers", many: "trousers" },
+    textureSize: 4096,
+    teamOrders: false,
+    credit: null,
+  },
 ]
 
 /** The designer's data for a product handle, or null when the product has no 3D model. */
 export function editorProductFor(handle: string | undefined | null): EditorProduct | null {
   if (!handle) return null
   return EDITOR_PRODUCTS.find((p) => p.handle === handle) ?? null
+}
+
+/**
+ * Whether a team order may be started for the product: not when the registry says no, and not when the store product
+ * is marked `metadata.team_orders: false` (the backend refuses it with `product_not_for_team_orders`).
+ */
+export function offersTeamOrders(entry: Pick<EditorProduct, "teamOrders">, metadata?: Record<string, unknown> | null): boolean {
+  return entry.teamOrders !== false && metadata?.team_orders !== false
 }
 
 /** The handles that have a model. */

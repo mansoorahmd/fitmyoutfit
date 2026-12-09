@@ -36,7 +36,8 @@ export function teamListSizes(options: readonly OptionLike[] | null | undefined)
 /** "jersey" and "jerseys" from the garment's short name ("Jersey", "T-shirt"). */
 export function teamNoun(shortName: string): TeamListNoun {
   const one = shortName.trim().toLowerCase() || "shirt"
-  return { one, many: `${one}s` }
+  // a noun that ends in "s" is the same in the plural ("trousers"), never "trouserss"
+  return { one, many: one.endsWith("s") ? one : `${one}s` }
 }
 
 /** The region's name as a sentence wants it: "the UK" for the United Kingdom, and so on; the region's own name otherwise. */
