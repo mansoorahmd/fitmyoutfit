@@ -14,8 +14,20 @@ describe("tidy ids", () => {
     ]);
   });
 
-  it("keeps the names as they are when one lacks the suffix", () => {
+  it("keeps the names as they are when no more than half have the suffix", () => {
     expect(tidyIds(["Front", "Back_front"])).toEqual(["front", "back_front"]);
+  });
+
+  it("drops the suffix from the cloth pieces when a few trims lack it (a hoodie's eyelets)", () => {
+    expect(tidyIds(["eyelet_L", "eyelet_R", "back_front", "front_front", "hood_side_L_front", "sleeve_R_front", "waistband_front"])).toEqual([
+      "eyelet_left",
+      "eyelet_right",
+      "back",
+      "front",
+      "hood_side_left",
+      "sleeve_right",
+      "waistband",
+    ]);
   });
 
   it("separates names that come out the same, and never returns an empty or invalid id", () => {
