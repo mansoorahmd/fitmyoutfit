@@ -13,7 +13,7 @@ A garment is **one folder** (`garments/<handle>/`: the Style3D export and a shor
 - The sheet holds store facts only (name, prices, sizes, team order or not). The 3D details are worked out from the export into the editor's source record and tuned there.
 - The editor writes a registry, `packages/editor/samples/garments.json`. The backend seed and the storefront read it; neither keeps its own list of these garments.
 - The command is run by a developer (the coordinator, on the founder's request). The result is committed like any other change.
-- Three parts, one worker at a time: G1 editor, G2 backend and the root command, G3 storefront.
+- Three parts, one worker at a time: AG1 editor, AG2 backend and the root command, AG3 storefront.
 
 ## Alternatives
 

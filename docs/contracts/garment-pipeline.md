@@ -30,7 +30,7 @@ Everything about the 3D side (pieces, colour zones, where a logo may go, print a
 
 ## What the command makes
 
-`npm run add:garment -- <handle> [--export <file>] [--fresh]`, run in `packages/editor` (part G1). It:
+`npm run add:garment -- <handle> [--export <file>] [--fresh]`, run in `packages/editor` (part AG1). It:
 
 1. Reads the sheet and finds the export: `--export`, or the one `.glb` in the garment's folder, or, when a source record already exists, the file its `source.url` names.
 2. **Source record**, `samples/models/<handle>.source.json`. When there is none (or `--fresh`), it is worked out from the export:
@@ -78,10 +78,10 @@ Running it again on the same garment changes nothing but what its inputs changed
 
 | Part | Reads | Does |
 | --- | --- | --- |
-| G1, editor | the sheet, the export | makes everything above |
-| G2, backend | every `garments/*/garment.json`, the registry | the seed creates or updates the store product, its prices, sizes, size chart and pictures; the root `npm run add-garment -- <handle>` runs G1's command and then the seed |
-| G3, storefront | the registry | the designer and the chooser offer every garment in it, with wording that fits a garment that is not a shirt |
+| AG1, editor | the sheet, the export | makes everything above |
+| AG2, backend | every `garments/*/garment.json`, the registry | the seed creates or updates the store product, its prices, sizes, size chart and pictures; the root `npm run add-garment -- <handle>` runs AG1's command and then the seed |
+| AG3, storefront | the registry | the designer and the chooser offer every garment in it, with wording that fits a garment that is not a shirt |
 
 The jersey and the T-shirt stay as they are (hand-written entries): the jersey has two necks and a body model, which the sheet does not cover.
 
-**The proof that the path works is the trousers:** after G1 to G3 they come from `garments/wide-leg-trousers/` and the registry, the hand-written entries for them in the backend seed and the storefront are gone, and the website shows them as before.
+**The proof that the path works is the trousers:** after AG1 to AG3 they come from `garments/wide-leg-trousers/` and the registry, the hand-written entries for them in the backend seed and the storefront are gone, and the website shows them as before.
