@@ -34,14 +34,26 @@ import {
   type Palette,
   type ProductDefinition,
 } from "../src";
-import { PICTURE_GARMENTS, PICTURE_MAX_BYTES, PICTURE_SIZE, alphaBox, layoutPictureSets, pictureFileName, qualitySteps, type Box, type PictureGarment, type PictureSide } from "./pictures-layout";
+import { CHOOSER_BACKGROUND, CHOOSER_SIZE, PICTURE_MAX_BYTES, PICTURE_SIZE, alphaBox, layoutPictureSets, pictureFileName, picturesFor, qualitySteps, type Box, type PictureGarment, type PictureSide } from "./pictures-layout";
+import { REGISTRY_URL, parseRegistry, pictureGarmentOf } from "./registry";
 
 /**
- * The garments to render: all of them, or only those named in `?pictures=1&only=trousers` (comma-separated file-name
- * prefixes). The sets keep their own scales, so rendering one set leaves the other set's pictures as they are.
+ * The garments to render: all of them (the hand-written ones and the registry's), or only those named in
+ * `?pictures=1&only=trousers` (comma-separated file-name prefixes). The sets keep their own scales, so rendering one
+ * set leaves the other set's pictures as they are. `&garment=<product id>` names a garment that is not in the registry
+ * yet (the command renders a new garment's pictures before it registers it); its file-name prefix is `only`, else the id.
  */
-const ONLY = new URLSearchParams(window.location.search).get("only");
-const garments = ONLY ? PICTURE_GARMENTS.filter((g) => ONLY.split(",").includes(g.name)) : PICTURE_GARMENTS;
+const PARAMS = new URLSearchParams(window.location.search);
+const ONLY = PARAMS.get("only");
+const EXTRA_ID = PARAMS.get("garment");
+
+/** The garments the page can render: the hand-written ones, the registry's and the one named in the address. */
+async function knownGarments(): Promise<PictureGarment[]> {
+  const response = await fetch(REGISTRY_URL);
+  const registered = response.ok && (response.headers.get("content-type") ?? "").includes("json") ? parseRegistry(await response.json()).garments.map(pictureGarmentOf) : [];
+  const extra = EXTRA_ID ? [pictureGarmentOf({ definition: EXTRA_ID, handle: EXTRA_ID, productPictures: [`${ONLY?.split(",")[0] ?? EXTRA_ID}-front.webp`] })] : [];
+  return picturesFor(registered, extra);
+}
 
 /** The render's edge in CSS pixels; the browser's device pixel ratio makes it larger still. */
 const RENDER = 1800;
@@ -51,6 +63,8 @@ const SAMPLE = { name: "PLAYER", number: "10" } as const;
 
 export interface RenderedPicture {
   name: string;
+  /** "chooser": the garment chooser's small PNG, not a product picture. */
+  kind?: "chooser";
   bytes: number;
   quality: number;
   dataUrl: string;
@@ -67,6 +81,12 @@ async function fetchJson(url: string): Promise<unknown> {
   const response = await fetch(url);
   if (!response.ok) throw new Error(`${url}: HTTP ${response.status}`);
   return response.json() as Promise<unknown>;
+}
+
+/** Like fetchJson, but null for a file that is not there (the dev server answers a missing file with its page). */
+async function fetchJsonOrNull(url: string): Promise<unknown> {
+  const response = await fetch(url);
+  return response.ok && (response.headers.get("content-type") ?? "").includes("json") ? ((await response.json()) as unknown) : null;
 }
 
 interface Kit {
@@ -88,9 +108,13 @@ async function loadKit(garment: PictureGarment, palette: Palette, fonts: FontCat
   const base = createDesign(product, { teamColors: { main: colour(KIT.main), second: colour(KIT.second) }, teamName: "", samplePlayer: SAMPLE });
   let design = base;
   if (garment.template) {
-    const tpl = validateTemplate(await fetchJson(`/templates/${garment.productId}/${garment.template}.json`), { product, fonts });
-    if (!tpl.ok) throw new Error(`template ${garment.template}: ${tpl.errors.map((e) => e.message).join("; ")}`);
-    design = applyTemplate(base, tpl.value, { product, fonts });
+    const url = `/templates/${garment.productId}/${garment.template}.json`;
+    const json = garment.templateOptional ? await fetchJsonOrNull(url) : await fetchJson(url);
+    if (json !== null) {
+      const tpl = validateTemplate(json, { product, fonts });
+      if (!tpl.ok) throw new Error(`template ${garment.template}: ${tpl.errors.map((e) => e.message).join("; ")}`);
+      design = applyTemplate(base, tpl.value, { product, fonts });
+    }
   }
   for (const [zone, role] of Object.entries(garment.zoneColours ?? {})) design = setZoneTeamColor(design, zone, role);
   if (garment.numberSize) {
@@ -153,6 +177,7 @@ function grab(stage: HTMLElement, name: string): Shot {
 function PicturesPage() {
   const stage = useRef<HTMLDivElement>(null);
   const handle = useRef<DesignCanvasHandle>(null);
+  const [garments, setGarments] = useState<PictureGarment[] | null>(null);
   const [kits, setKits] = useState<Kit[] | null>(null);
   const [fonts, setFonts] = useState<FontCatalog | null>(null);
   const [current, setCurrent] = useState(0);
@@ -171,9 +196,11 @@ function PicturesPage() {
   }, []);
 
   useEffect(() => {
-    Promise.all([fetchJson("/palettes/placeholder-palette.json"), fetchJson("/fonts/placeholder-fonts.json")])
-      .then(async ([paletteJson, fontsJson]) => {
-        if (garments.length === 0) throw new Error(`no garment is named "${ONLY}" (known: ${PICTURE_GARMENTS.map((g) => g.name).join(", ")})`);
+    Promise.all([fetchJson("/palettes/placeholder-palette.json"), fetchJson("/fonts/placeholder-fonts.json"), knownGarments()])
+      .then(async ([paletteJson, fontsJson, known]) => {
+        const garments = ONLY ? known.filter((g) => ONLY.split(",").includes(g.name)) : known;
+        if (garments.length === 0) throw new Error(`no garment is named "${ONLY}" (known: ${known.map((g) => g.name).join(", ")})`);
+        setGarments(garments);
         const palette = validatePalette(paletteJson);
         const catalogue = validateFontCatalog(fontsJson);
         if (!palette.ok) throw new Error(palette.errors.map((e) => e.message).join("; "));
@@ -199,7 +226,7 @@ function PicturesPage() {
   // One garment at a time: front, then back; a new key remounts the canvas for the next garment.
   useEffect(() => {
     const kit = kits?.[current];
-    if (!kits || !kit || !stage.current) return;
+    if (!kits || !garments || !kit || !stage.current) return;
     let alive = true;
     void (async () => {
       try {
@@ -238,6 +265,8 @@ function PicturesPage() {
           ctx.drawImage(shot.copy, p.x, p.y, p.width, p.height);
           const { blob, quality } = await encodeWebp(canvas);
           out.push({ name: shot.name, bytes: blob.size, quality, dataUrl: await toDataUrl(blob) });
+          const garment = garments[Math.floor(i / 2)]!;
+          if (garment.chooser && i % 2 === 0) out.push(chooserPicture(garment.name, canvas));
         }
         window.__pictures = out;
         setResults(out);
@@ -249,7 +278,7 @@ function PicturesPage() {
     return () => {
       alive = false;
     };
-  }, [kits, current, settle, fail]);
+  }, [kits, garments, current, settle, fail]);
 
   const kit = kits?.[current];
   return (
@@ -297,6 +326,21 @@ function PicturesPage() {
       </div>
     </div>
   );
+}
+
+/** The chooser's small picture of a garment: its front picture, on the store's light grey, as a PNG. */
+function chooserPicture(name: string, front: HTMLCanvasElement): RenderedPicture {
+  const canvas = document.createElement("canvas");
+  canvas.width = CHOOSER_SIZE;
+  canvas.height = CHOOSER_SIZE;
+  const ctx = canvas.getContext("2d")!;
+  ctx.fillStyle = CHOOSER_BACKGROUND;
+  ctx.fillRect(0, 0, CHOOSER_SIZE, CHOOSER_SIZE);
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(front, 0, 0, CHOOSER_SIZE, CHOOSER_SIZE);
+  const dataUrl = canvas.toDataURL("image/png");
+  return { name: `${name}.png`, kind: "chooser", bytes: Math.round((dataUrl.length - 22) * 0.75), quality: 1, dataUrl };
 }
 
 /** Keeps the 3D canvas's pixels after a frame, so the page can copy them: only on this page. */

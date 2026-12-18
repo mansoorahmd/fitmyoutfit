@@ -45,7 +45,8 @@ import {
   type SavedTeamList,
   type Template,
 } from "../src";
-import { DEMO_PRODUCTS, chooseProduct, type DemoProduct } from "./products";
+import { DEMO_PRODUCTS, addProducts, chooseProduct, type DemoProduct } from "./products";
+import { REGISTRY_URL, demoProductOf, parseRegistry, type RegistryGarment } from "./registry";
 import type { EditorProps } from "./Editor";
 
 interface DemoData {
@@ -63,6 +64,22 @@ interface DemoData {
 // The developer page (the engine's plain controls, the design JSON, the texture) only with ?dev=1.
 const PARAMS = new URLSearchParams(window.location.search);
 const DEV = PARAMS.get("dev") === "1";
+/**
+ * The garments added by `npm run add:garment` (samples/garments.json), read before the page knows which products it has:
+ * they join the hand-written ones. No file is no garments; a file with a mistake is reported and left out.
+ */
+async function loadRegistry(): Promise<RegistryGarment[]> {
+  try {
+    const response = await fetch(REGISTRY_URL);
+    if (!response.ok || !(response.headers.get("content-type") ?? "").includes("json")) return [];
+    return parseRegistry(await response.json()).garments;
+  } catch (e) {
+    console.error(e instanceof Error ? e.message : String(e));
+    return [];
+  }
+}
+const REGISTRY = await loadRegistry();
+addProducts(REGISTRY.map(demoProductOf));
 const DEMO_PRODUCT = chooseProduct(window.location.search);
 // The export minimum the team list shows for a region (a placeholder of 10 pieces, 08-team-list.md 8.3): ?region=pk
 // (Pakistan: none), uk (default), uae, us. The store passes the real one from its duty-paid quotes.
@@ -117,7 +134,7 @@ async function loadGarments(): Promise<GarmentChoice[]> {
     "match-jersey-round": { group: "match-jersey", groupName: "Jersey", variant: "Round neck", picture: "/pictures/match-jersey-round.png" },
   };
   // Garments with a card of their own and our own picture (T1: the trousers).
-  const PICTURES: Record<string, string> = { "wide-leg-trousers": "/pictures/wide-leg-trousers.png" };
+  const PICTURES: Record<string, string> = { "wide-leg-trousers": "/pictures/wide-leg-trousers.png", ...Object.fromEntries(REGISTRY.map((g) => [g.definition, `/${g.picture}`])) };
   const shown = DEMO_PRODUCTS.filter((p) => p.id !== "placeholder-jersey");
   return Promise.all(
     shown.map(async (p) => {

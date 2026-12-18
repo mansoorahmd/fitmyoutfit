@@ -3,11 +3,15 @@
 //
 //   npm run dev -w packages/editor          (the demo, on http://localhost:5173; or another port with --port on vite)
 //   node packages/editor/scripts/render-pictures.mjs [--url http://localhost:5173] [--chrome <path to chrome.exe>]
-//        [--out <folder>] [--debug-port 9222] [--software] [--only <garment names, comma-separated>]
+//        [--out <folder>] [--chooser-out <folder>] [--debug-port 9222] [--software] [--only <garment names, comma-separated>]
+//        [--garment <product id>]
 //
 // --only trousers renders (and writes) only the pictures of the named garments (the names in the file names:
 // jersey-vneck, jersey-round, tshirt, trousers); the other files are left as they are. The tops share one scale and
 // the trousers have their own, so rendering the trousers alone does not change the tops' pictures.
+// --garment <product id> names a garment that is not in samples/garments.json yet (npm run add:garment renders a new
+// garment's pictures before it registers it); --only then gives its file-name prefix. A garment of the registry also gets
+// its chooser picture (<name>.png, 162 x 162), written to --chooser-out (default samples/pictures).
 // --software renders with the software rasteriser instead of the GPU (slower; the lights are the same).
 import { spawn } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -24,6 +28,8 @@ const option = (name, fallback) => {
 };
 const base = option("url", "http://localhost:5173").replace(/\/$/, "");
 const out = resolve(option("out", join(here, "..", "samples", "pictures", "products")));
+const chooserOut = resolve(option("chooser-out", join(here, "..", "samples", "pictures")));
+const garment = option("garment", "");
 const debugPort = Number(option("debug-port", "9222"));
 const software = args.includes("--software");
 const only = option("only", "");
@@ -98,7 +104,7 @@ async function main() {
   };
 
   await send("Emulation.setDeviceMetricsOverride", { width: 1800, height: 1800, deviceScaleFactor: 1, mobile: false });
-  await send("Page.navigate", { url: `${base}/?pictures=1${only ? `&only=${encodeURIComponent(only)}` : ""}` });
+  await send("Page.navigate", { url: `${base}/?pictures=1${only ? `&only=${encodeURIComponent(only)}` : ""}${garment ? `&garment=${encodeURIComponent(garment)}` : ""}` });
   const started = Date.now();
   let result = null;
   while (Date.now() - started < 300_000) {
@@ -115,8 +121,9 @@ async function main() {
   }
   if (!result) throw new Error("timed out waiting for the pictures page");
   mkdirSync(out, { recursive: true });
+  mkdirSync(chooserOut, { recursive: true });
   for (const p of result) {
-    const file = join(out, p.name);
+    const file = join(p.kind === "chooser" ? chooserOut : out, p.name);
     writeFileSync(file, Buffer.from(p.dataUrl.split(",")[1], "base64"));
     console.log(`${file}  ${(p.bytes / 1024).toFixed(1)} KB  (quality ${p.quality})`);
   }

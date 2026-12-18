@@ -31,7 +31,7 @@ export interface DemoProduct {
   credit: ModelCredit | null;
 }
 
-export const DEMO_PRODUCTS: readonly DemoProduct[] = [
+export const DEMO_PRODUCTS: DemoProduct[] = [
   // G3: our own match jersey (made in Style3D), the default. Ours: no credit line. The body under it is a
   // development stand-in (samples/models/body-male.LICENSE.txt) and shows no credit on the canvas either.
   { id: "match-jersey-vneck", label: "Match jersey, V-neck", shortName: "Jersey", credit: null },
@@ -66,6 +66,14 @@ export const DEMO_PRODUCTS: readonly DemoProduct[] = [
   { id: "wide-leg-trousers", label: "Wide leg trousers", shortName: "Trousers", chooserName: "Wide leg trousers", plural: "trousers", credit: null },
   { id: "placeholder-jersey", label: "Placeholder (generated)", shortName: "Jersey", credit: null },
 ];
+
+/**
+ * Adds the garments of the registry (`samples/garments.json`, written by `npm run add:garment`) after the hand-written ones. A
+ * garment the list has already (the trousers) keeps its hand-written entry. Called once, before the page reads the list.
+ */
+export function addProducts(products: readonly DemoProduct[]): void {
+  for (const p of products) if (!DEMO_PRODUCTS.some((q) => q.id === p.id)) DEMO_PRODUCTS.push(p);
+}
 
 /** The product a page address asks for (`?product=<id>`), else the first one. */
 export function chooseProduct(search: string): DemoProduct {

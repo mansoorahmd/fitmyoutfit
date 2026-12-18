@@ -19,7 +19,7 @@
 // the font catalogue before they are written.
 
 import { NodeIO } from "@gltf-transform/core";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { validateProductDefinition } from "../src/design/validate.js";
@@ -27,6 +27,7 @@ import { validateFontCatalog } from "../src/design/font-catalog.js";
 import { uvToPiece } from "../src/design/pattern.js";
 import { validateTemplate, type Template, type TemplateColour, type TemplateSlot } from "../src/design/template.js";
 import type { PatternPiece, ProductDefinition } from "../src/design/schema.js";
+import { genericTemplates } from "./generic-templates.js";
 import { KHRMeshQuantization } from "./model-prep/quantize.js";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -511,7 +512,9 @@ function trousersTemplates(): Template[] {
   ];
 }
 
-// Every product by default; or only those named (`npm run generate:templates -- match-jersey-vneck`).
+// Every product below by default; or only those named (`npm run generate:templates -- match-jersey-vneck`). A product added
+// by `npm run add:garment` has no maker of its own: when it is named and has a product definition, generic-templates.ts
+// makes its templates ("Plain" and "Contrast") from that definition.
 const makers: Record<string, () => Promise<Template[]>> = {
   "stand-in-jersey": () => jerseyTemplates(STAND_IN_JERSEY),
   "stand-in-tshirt": () => tshirtTemplates(),
@@ -520,6 +523,9 @@ const makers: Record<string, () => Promise<Template[]>> = {
   "wide-leg-trousers": async () => trousersTemplates(),
 };
 const wanted = process.argv.slice(2);
+for (const id of wanted) {
+  if (!makers[id] && existsSync(resolve(root, `samples/products/${id}.json`))) makers[id] = async () => genericTemplates(loadProduct(id), fonts);
+}
 for (const id of wanted) if (!makers[id]) throw new Error(`no templates are made for "${id}"; known: ${Object.keys(makers).join(", ")}`);
 for (const productId of wanted.length > 0 ? wanted : Object.keys(makers)) {
   const templates = await makers[productId]!();

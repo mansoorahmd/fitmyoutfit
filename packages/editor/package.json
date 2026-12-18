@@ -56,6 +56,7 @@
     "process:stand-in": "tsx scripts/process-stand-in-model.ts",
     "process:model": "tsx scripts/process-stand-in-model.ts",
     "process:body": "tsx scripts/process-body-model.ts",
+    "add:garment": "tsx scripts/add-garment.ts",
     "dev:lan": "vite --config vite.demo.config.ts --host"
   },
   "dependencies": {

@@ -9,7 +9,9 @@
 // whose SHA-256 matches the file, and refuses a file that matches none.
 //
 // Usage (from packages/editor):
-//   npm run process:stand-in -- <path to the downloaded .glb>
+//   npm run process:stand-in -- <path to the downloaded .glb> [--record <path to the source record>]
+// Without --record the record is found by the file's SHA-256 (the same file may not be named by two records then);
+// `npm run add:garment` always names the record, since it works one out for the garment it adds.
 //
 // The source file is read as data only (JSON and binary buffers); nothing in
 // it is run. What the script does, per pattern piece:
@@ -155,18 +157,25 @@ const modelsDir = resolve(root, "samples/models");
 
 const sourcePath = process.argv[2];
 if (!sourcePath) {
-  console.error("Usage: npm run process:stand-in -- <path to a source .glb named in samples/models/*.source.json>");
+  console.error("Usage: npm run process:stand-in -- <path to a source .glb named in samples/models/*.source.json> [--record <path to its source record>]");
+  process.exit(2);
+}
+const recordFlag = process.argv.indexOf("--record");
+const recordFile = recordFlag >= 0 ? process.argv[recordFlag + 1] : undefined;
+if (recordFlag >= 0 && !recordFile) {
+  console.error("--record needs the path of a source record (samples/models/<name>.source.json)");
   process.exit(2);
 }
 const bytes = readFileSync(sourcePath);
 const sha256 = createHash("sha256").update(bytes).digest("hex");
-const records = readdirSync(modelsDir)
-  .filter((f) => f.endsWith(".source.json"))
-  .map((f) => ({ path: resolve(modelsDir, f), config: JSON.parse(readFileSync(resolve(modelsDir, f), "utf8")) as Config }));
+const records = (recordFile ? [resolve(recordFile)] : readdirSync(modelsDir).filter((f) => f.endsWith(".source.json")).map((f) => resolve(modelsDir, f))).map((path) => ({
+  path,
+  config: JSON.parse(readFileSync(path, "utf8")) as Config,
+}));
 const record = records.find((r) => r.config.source.sha256 === sha256);
 if (!record) {
   throw new Error(
-    `The source file's SHA-256 is ${sha256}, which no source record in ${modelsDir} names. ` +
+    `The source file's SHA-256 is ${sha256}, which ${recordFile ? `the record ${recordFile} does not name` : `no source record in ${modelsDir} names`}. ` +
       "This script was checked against those exact files; review the mapping before using another one.",
   );
 }
