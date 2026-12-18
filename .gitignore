@@ -16,3 +16,6 @@ coverage/
 backend/static/
 backend/uploads/
 *.tsbuildinfo
+
+# Raw Style3D exports of garments (large; the processed model is what is committed)
+garments/*/*.glb

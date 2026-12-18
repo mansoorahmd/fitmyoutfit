@@ -1,0 +1,13 @@
+{
+  "handle": "wide-leg-trousers",
+  "name": "Wide Leg Trousers",
+  "shortName": "Trousers",
+  "noun": { "one": "trousers", "many": "trousers" },
+  "description": "Wide leg trousers in woven cotton, with a flat front waistband, elastic at the back and side pockets, made to order. Placeholder description.",
+  "teamOrders": false,
+  "sizes": ["S", "M", "L", "XL"],
+  "prices": { "pkr": 3500, "gbp": 22, "aed": 90, "usd": 28 },
+  "skuPrefix": "TROUSERS",
+  "colours": { "main": "placeholder-cream", "second": "placeholder-navy" },
+  "placeholder": true
+}
