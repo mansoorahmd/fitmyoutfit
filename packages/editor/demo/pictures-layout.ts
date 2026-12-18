@@ -20,6 +20,10 @@ export interface PictureGarment {
   set?: string;
   /** Zones painted in a team colour of the kit, by zone id (for a product with no template to paint them). */
   zoneColours?: Record<string, "main" | "second">;
+  /** The template is used when the product has it, and left out when it has not (a garment added by `add:garment` may have only "plain"). */
+  templateOptional?: boolean;
+  /** Also make the chooser's small picture (162 x 162 PNG, `<name>.png`) from the front. */
+  chooser?: boolean;
   /** The back number's font size in pattern mm, when the product's default is too wide for this model's back (the stand-in T-shirt's number wraps over the side seam at 215). */
   numberSize?: number;
 }
@@ -33,6 +37,16 @@ export const PICTURE_GARMENTS: readonly PictureGarment[] = [
   { productId: "wide-leg-trousers", name: "trousers", set: "trousers" },
 ];
 
+/**
+ * The garments whose pictures are made: the hand-written ones above, then each of the registry's (`garments`) that is not
+ * among them already (the trousers are in both: their pictures keep their names), then `extra` (a garment not in the registry yet).
+ */
+export function picturesFor(garments: readonly PictureGarment[], extra: readonly PictureGarment[] = []): PictureGarment[] {
+  const out = [...PICTURE_GARMENTS];
+  for (const g of [...garments, ...extra]) if (!out.some((o) => o.productId === g.productId)) out.push(g);
+  return out;
+}
+
 /** The picture's edge in pixels, and how much of it the garment fills (its taller side, over the whole set). */
 export const PICTURE_SIZE = 1200;
 export const PICTURE_FILL = 0.8;
@@ -40,6 +54,9 @@ export const PICTURE_FILL = 0.8;
 export const PICTURE_MAX_WIDTH = 0.92;
 /** The largest a file may be, in bytes. */
 export const PICTURE_MAX_BYTES = 200 * 1024;
+/** The chooser picture's edge in pixels (the match jerseys' and the trousers' are 162 x 162), and its background. */
+export const CHOOSER_SIZE = 162;
+export const CHOOSER_BACKGROUND = "#F3F4F7";
 
 /** `jersey-vneck-front.webp`. */
 export function pictureFileName(garmentName: string, side: PictureSide): string {
