@@ -13,7 +13,7 @@
 // A step that fails stops the command (exit code 1) and says which. Running it again changes only what its inputs changed.
 import { spawn, execFileSync, type ChildProcess } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -23,6 +23,7 @@ import { USAGE, exportNamedBy, parseArgs, type Args } from "./add-garment/args.j
 import { recordFromExport } from "./add-garment/from-export.js";
 import { registryEntry } from "./add-garment/registry.js";
 import { validateSheet, type Sheet } from "./add-garment/sheet.js";
+import { writeTextIfChanged } from "./model-prep/write-text.js";
 
 const editorRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const repoRoot = resolve(editorRoot, "../..");
@@ -31,7 +32,7 @@ const DEMO_PORT = 5186;
 
 const slashes = (p: string) => p.split(sep).join("/");
 const readJson = (path: string) => JSON.parse(readFileSync(path, "utf8")) as unknown;
-const writeJson = (path: string, value: unknown) => writeFileSync(path, `${JSON.stringify(value, null, 2)}\n`);
+const writeJson = (path: string, value: unknown) => writeTextIfChanged(path, `${JSON.stringify(value, null, 2)}\n`);
 
 /** The main checkout's folder when this is a git worktree (where the git-ignored exports are kept), else null. */
 function mainCheckout(): string | null {
@@ -211,9 +212,8 @@ async function main() {
     const product = readJson(resolve(samples, `products/${handle}.json`)) as { pieces: Array<{ width: number; uv: { width: number } }> };
     const next = upsertGarment(registry as Registry | null, registryEntry(sheet, product, stem));
     const text = formatRegistry({ ...next, about: REGISTRY_ABOUT });
-    if (existsSync(registryPath) && readFileSync(registryPath, "utf8") === text) console.log("  samples/garments.json: unchanged");
+    if (!writeTextIfChanged(registryPath, text)) console.log("  samples/garments.json: unchanged");
     else {
-      writeFileSync(registryPath, text);
       console.log(`  samples/garments.json: written (${next.garments.length} garment${next.garments.length === 1 ? "" : "s"})`);
     }
   });
