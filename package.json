@@ -14,6 +14,7 @@
     "setup": "node scripts/setup.mjs",
     "dev": "node scripts/dev.mjs",
     "quickstart": "npm run setup && npm run dev",
+    "add-garment": "node scripts/add-garment.mjs",
     "build": "npm run build --prefix backend && npm run build --workspaces --if-present",
     "lint": "npm run lint --prefix backend && npm run lint --workspaces --if-present && npm run lint:scripts",
     "typecheck": "npm run typecheck --prefix backend && npm run typecheck --workspaces --if-present",
