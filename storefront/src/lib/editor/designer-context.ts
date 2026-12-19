@@ -23,7 +23,7 @@ export type DesignerContext = {
     minimum: number | null
   }
   signedIn: boolean
-  /** Whether a team order can be started from this designer: default true; false for a garment with no player names and numbers (the trousers). */
+  /** Whether a team order can be started from this designer: default true; false for a garment with no player names and numbers (its entry's `teamOrders: false`, or the product's `metadata.team_orders: false`). */
   teamOrders?: boolean
   /** The visitor came back from signing in to finish starting a team order (`?start=1`). */
   resumeStart: boolean

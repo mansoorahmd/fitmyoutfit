@@ -49,7 +49,7 @@ export const designContent = {
     menuTitle: "Leave the designer",
     /** Said under the title: nothing is lost by leaving. */
     note: "Your design and team list are saved before you leave.",
-    /** The same note for a garment with no team list (the trousers). */
+    /** The same note for a garment with no team list (one not for team orders, such as the trousers). */
     noteDesignOnly: "Your design is saved before you leave.",
     home: "Home",
     product: "Back to the product",
@@ -83,7 +83,7 @@ export const designContent = {
   saved: {
     title: "Your design is saved on this device.",
     text: "Ordering a designed kit as a team order is not available yet.",
-    /** For a garment that is not for team orders (the trousers): the design is kept, nothing more is promised. */
+    /** For a garment that is not for team orders (such as the trousers): the design is kept, nothing more is promised. */
     textDesignOnly: "Open the designer again any time to keep working on it.",
     dismiss: "Close this message",
   },

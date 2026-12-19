@@ -8,7 +8,7 @@ import { leaveLinks } from "./leave-links"
 import { resolveEditorAsset } from "./asset-path"
 import { chooserCards, designableProducts } from "./chooser"
 import { editorHandles, editorProductFor, offersTeamOrders } from "./products"
-import { mergeOverrides, productWording, trousersWording } from "./product-wording"
+import { designOnlyWording, mergeOverrides, productWording } from "./product-wording"
 import { teamNoun, teamListSizes } from "./team-list-host"
 import { displayMeasurement, parseSizeChart } from "@lib/util/size-chart"
 import { sortProducts } from "@lib/util/sort-products"
@@ -80,12 +80,13 @@ describe("the chooser's fourth card", () => {
 })
 
 describe("the trousers' wording", () => {
+  const trousersWording = productWording(trousers)!
   const forbidden = /shirt|jersey|player|number|team order/i
   const strings = (value: unknown): string[] =>
     typeof value === "string" ? [value] : value && typeof value === "object" ? Object.values(value).flatMap(strings) : []
 
   it("replaces only sentences the editor has", () => {
-    for (const [group, values] of Object.entries(trousersWording())) {
+    for (const [group, values] of Object.entries(trousersWording)) {
       expect(EDITOR_WORDING, group).toHaveProperty(group)
       for (const key of Object.keys(values as object)) expect(Object.keys((EDITOR_WORDING as Record<string, object>)[group]!), `${group}.${key}`).toContain(key)
     }
@@ -93,28 +94,37 @@ describe("the trousers' wording", () => {
 
   it("says none of shirt, jersey, player, number or team order", () => {
     // the Players tab's own names are replaced too; the section's buttons keep the editor's (the section is hidden)
-    const overrides = trousersWording()
+    const overrides = trousersWording
     for (const sentence of strings({ ...overrides, teamList: undefined })) expect(sentence).not.toMatch(forbidden)
     const done = (overrides.teamList as { doneSection: Record<string, string> }).doneSection
     for (const key of ["title", "none", "note", "noteEmpty"]) expect(done[key]).not.toMatch(forbidden)
   })
 
   it("keeps the rest of the Done panel's team section whole (the editor merges one level deep)", () => {
-    const done = (trousersWording().teamList as { doneSection: Record<string, string> }).doneSection
+    const done = (trousersWording.teamList as { doneSection: Record<string, string> }).doneSection
     expect(Object.keys(done).sort()).toEqual(Object.keys(EDITOR_WORDING.teamList.doneSection).sort())
   })
 
-  it("belongs to the trousers only", () => {
-    expect(productWording({ handle: "wide-leg-trousers" })).toBeDefined()
-    expect(productWording({ handle: "jersey" })).toBeUndefined()
-    expect(productWording({ handle: "t-shirt" })).toBeUndefined()
+  it("belongs to the trousers only, of the store's three designers", () => {
+    expect(productWording(trousers)).toEqual(designOnlyWording({ one: "trousers", many: "trousers" }))
+    expect(productWording(editorProductFor("jersey")!)).toBeUndefined()
+    expect(productWording(editorProductFor("t-shirt")!)).toBeUndefined()
+  })
+
+  it("is built from the noun: \"Let's design your trousers\", printed where the customer chooses", () => {
+    expect(trousersWording.start?.title).toBe("Let's design your trousers")
+    expect(trousersWording.help?.team).toBe("Your team name is printed on the trousers, where you choose. Choose how it looks.")
+    expect(trousersWording.help?.text).toBe("Add a motto, a sponsor's name or a year. Choose where it goes on the trousers.")
+    expect(trousersWording.lettering?.sameOnEvery).toBe("Printed where you choose.")
+    expect(trousersWording.selection?.tooBigToFit).toBe("Make it smaller so it fits on the trousers.")
+    expect(trousersWording.selection?.centre).toBe("Centre it")
   })
 
   it("merges the host's own sentences over it, group by group", () => {
-    const merged = mergeOverrides(trousersWording(), { frame: { saved: "Saved" }, help: { colours: "x" } })
+    const merged = mergeOverrides(trousersWording, { frame: { saved: "Saved" }, help: { colours: "x" } })
     expect(merged.frame).toEqual({ saved: "Saved" })
     expect(merged.help?.colours).toBe("x")
-    expect(merged.help?.team).toBe(trousersWording().help?.team)
+    expect(merged.help?.team).toBe(trousersWording.help?.team)
     expect(mergeOverrides(undefined, { frame: { saved: "S" } })).toEqual({ frame: { saved: "S" } })
   })
 })

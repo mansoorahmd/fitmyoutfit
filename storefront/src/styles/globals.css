@@ -262,9 +262,10 @@
 }
 
 /*
- * A designer for a garment with no player names and numbers (the wide leg trousers, `data-roster="off"` on
- * `.fmo-host`). The editor has no switch for these three parts, and each one is about a team list: the Players tab,
- * the player chip on the stage and the Done panel's team-list section. The host hides them.
+ * A designer for a garment with no player names and numbers (any garment not for team orders, such as the
+ * trousers: `data-roster="off"` on `.fmo-host`). The editor has no switch for these three parts, and each one is
+ * about a team list: the Players tab, the player chip on the stage and the Done panel's team-list section. The host
+ * hides them.
  */
 .fmo-host[data-roster="off"] #fmo-tab-players,
 .fmo-host[data-roster="off"] [data-testid="player-chip"],

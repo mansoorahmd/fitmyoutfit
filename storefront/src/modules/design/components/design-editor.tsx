@@ -300,7 +300,8 @@ export default function DesignEditor({ product: entry, countryCode, fontFamilies
   useLockedPage()
 
   const orderContext = context.order
-  // a garment that is not for team orders (the trousers) has no roster and no team order; absent means it is
+  // a garment that is not for team orders (its entry's `teamOrders: false`, or the store product's `metadata.team_orders:
+  // false`) has no roster, no team order and the design-only wording; absent means it is
   const teamOrders = context.teamOrders !== false
   const words = teamOrderContent.designer
 
@@ -1091,9 +1092,9 @@ export default function DesignEditor({ product: entry, countryCode, fontFamilies
     // Inside a team order the chooser offers only the necks of the order's garment, and says how to design another.
     if (orderContext && (data?.garments.length ?? 0) >= 2) overrides.garment = { body: designContent.garments.inOrder } as WordingOverrides["garment"]
     if (locked && lockedPlan?.note === "plain") overrides.teamList = { locked: { note: "{date}" } } as WordingOverrides["teamList"]
-    const merged = mergeOverrides(productWording(entry), overrides)
+    const merged = mergeOverrides(productWording(entry, teamOrders), overrides)
     return Object.keys(merged).length > 0 ? merged : undefined
-  }, [entry, orderContext, bar.savedWords, locked, lockedPlan, words.saved, data?.garments.length])
+  }, [entry, teamOrders, orderContext, bar.savedWords, locked, lockedPlan, words.saved, data?.garments.length])
 
   if (error) {
     return (
