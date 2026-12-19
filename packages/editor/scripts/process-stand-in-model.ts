@@ -46,7 +46,7 @@
 
 import { Document, NodeIO } from "@gltf-transform/core";
 import { createHash } from "node:crypto";
-import { readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { validateProductDefinition } from "../src/design/validate.js";
@@ -54,6 +54,7 @@ import { pieceToUv } from "../src/design/pattern.js";
 import { PRODUCT_SCHEMA_VERSION, type ColorRef, type PlacementPreset, type ProductDefinition, type TeamColors } from "../src/design/schema.js";
 import type { PathPoint } from "../src/design/svg-path.js";
 import { centroid, mergeParts, orientationProblems, type MeshPart } from "./model-prep/assemble.js";
+import { writeTextIfChanged } from "./model-prep/write-text.js";
 import { applyFrame, pieceFrame } from "./model-prep/frame.js";
 import { readAccessor, readGlb, worldMatrices, worldPositions } from "./model-prep/glb.js";
 import {
@@ -597,7 +598,7 @@ for (const { name, part } of outputs) {
 const modelPath = resolve(root, config.output.model);
 const productPath = resolve(root, config.output.product);
 await new NodeIO().registerExtensions([KHRMeshQuantization]).write(modelPath, doc);
-writeFileSync(productPath, `${JSON.stringify(productJson, null, 2)}\n`);
+writeTextIfChanged(productPath, `${JSON.stringify(productJson, null, 2)}\n`);
 
 // ---- Report ----
 console.log("\nSurfaces and outer surface (lower hit rate = faces open space):");

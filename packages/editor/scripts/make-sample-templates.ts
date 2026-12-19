@@ -19,7 +19,7 @@
 // the font catalogue before they are written.
 
 import { NodeIO } from "@gltf-transform/core";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { validateProductDefinition } from "../src/design/validate.js";
@@ -29,6 +29,7 @@ import { validateTemplate, type Template, type TemplateColour, type TemplateSlot
 import type { PatternPiece, ProductDefinition } from "../src/design/schema.js";
 import { genericTemplates } from "./generic-templates.js";
 import { KHRMeshQuantization } from "./model-prep/quantize.js";
+import { writeTextIfChanged } from "./model-prep/write-text.js";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const read = (path: string) => JSON.parse(readFileSync(resolve(root, path), "utf8")) as unknown;
@@ -531,7 +532,7 @@ for (const productId of wanted.length > 0 ? wanted : Object.keys(makers)) {
   const templates = await makers[productId]!();
   const dir = resolve(root, "samples/templates", productId);
   mkdirSync(dir, { recursive: true });
-  for (const t of templates) writeFileSync(resolve(dir, `${t.id}.json`), `${JSON.stringify(t, null, 2)}\n`);
-  writeFileSync(resolve(dir, "index.json"), `${JSON.stringify({ productId, templates: templates.map((t) => t.id) }, null, 2)}\n`);
+  for (const t of templates) writeTextIfChanged(resolve(dir, `${t.id}.json`), `${JSON.stringify(t, null, 2)}\n`);
+  writeTextIfChanged(resolve(dir, "index.json"), `${JSON.stringify({ productId, templates: templates.map((t) => t.id) }, null, 2)}\n`);
   console.log(`Wrote ${templates.length} templates for ${productId}: ${templates.map((t) => t.id).join(", ")}`);
 }
