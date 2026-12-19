@@ -1,6 +1,9 @@
 import { allowsTeamOrders } from "../team-order-product"
-import { products } from "../../../scripts/seed-data/products"
+import { loadSeedData } from "../../../scripts/seed-lib/garment-sheet-files"
 import { buildProductInput } from "../../../scripts/seed-lib/build-product-input"
+
+/** The products as the seed makes them: the hand-written ones and the garments from their sheets. */
+const products = loadSeedData().seedData.products
 
 describe("allowsTeamOrders", () => {
   it("allows a product without the mark, with other metadata, or without metadata", () => {

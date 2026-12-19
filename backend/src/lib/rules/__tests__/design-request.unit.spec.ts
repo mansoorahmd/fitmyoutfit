@@ -1,4 +1,4 @@
-import { products } from "../../../scripts/seed-data/products"
+import { loadSeedData } from "../../../scripts/seed-lib/garment-sheet-files"
 import {
   CUSTOMER_STATUS_LABELS,
   DESIGN_REQUEST_LIMITS,
@@ -26,6 +26,9 @@ import {
   withinRateLimits,
   type DesignRequestStatus,
 } from "../design-request"
+
+/** The products as the seed makes them: the hand-written ones and the garments from their sheets. */
+const products = loadSeedData().seedData.products
 
 const TODAY = "2026-12-01"
 const valid = {

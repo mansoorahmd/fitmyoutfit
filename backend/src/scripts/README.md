@@ -1,3 +1,7 @@
+# The seed
+
+`npm run seed` (`seed.ts`) seeds the placeholder store: the hand-written data in `seed-data/`, plus every garment made in Style3D from its sheet, `garments/<handle>/garment.json`, and the editor's registry, `packages/editor/samples/garments.json` (`seed-lib/garment-sheets.ts`, `seed-lib/garment-sheet-files.ts`; the format is `docs/contracts/garment-pipeline.md`). It only creates what is missing and never changes a value the store already has. A garment whose sheet has a mistake, or that is not in the registry, is not seeded: the seed names the garment and the field, seeds the rest and exits non-zero. `npm run add-garment -- <handle>` at the repository's root runs the editor's command and then this seed.
+
 # Custom CLI Script
 
 A custom CLI script is a function to execute through Medusa's CLI tool. This is useful when creating custom Medusa tooling to run as a CLI tool.

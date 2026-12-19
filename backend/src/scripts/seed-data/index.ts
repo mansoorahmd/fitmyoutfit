@@ -9,6 +9,10 @@ import { sizes } from "./sizes"
 import { store } from "./store"
 import type { SeedData } from "./types"
 
+/**
+ * The hand-written seed data. The seed adds the garments made in Style3D from their sheets
+ * (`garments/<handle>/garment.json`) to it: see `loadSeedData` in seed-lib/garment-sheet-files.ts.
+ */
 export const seedData: SeedData = {
   regions,
   store,

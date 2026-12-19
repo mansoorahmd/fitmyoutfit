@@ -35,12 +35,16 @@ const MEDUSA_DEMO_IMAGES = "https://medusa-public-images.s3.eu-west-1.amazonaws.
  * above). The seed sets them only on a product with no picture yet or one that still shows the
  * old stand-ins; a photo uploaded in the admin is never touched.
  * All products are made to order, so inventory is not managed.
- * The order of this list is the store's default product order (jersey first). The trousers come
- * after the jacket and have our own pictures only (no stand-in photos).
+ * The order of this list is the store's default product order (jersey first).
+ *
+ * Garments made in Style3D are not listed here: each comes from its sheet,
+ * `garments/<handle>/garment.json`, and the editor's registry (seed-lib/garment-sheets.ts,
+ * docs/contracts/garment-pipeline.md). The seed puts them after the jacket, in handle order, and
+ * before the fit kit (the wide leg trousers are one).
  */
 export const products: PlaceholderData<ProductSeed[]> = {
   placeholder: true,
-  note: "Three launch garments plus the two extras. Descriptions and images are placeholders.",
+  note: "Three launch garments plus the two extras (garments from sheets are added by the seed). Descriptions and images are placeholders.",
   data: [
     {
       handle: "jersey",
@@ -94,23 +98,6 @@ export const products: PlaceholderData<ProductSeed[]> = {
         "e9/e8/b6/1698000660/trainingsanzugjacke-herren-premium1-3_470x580.jpg?ts=1745265681",
         "0c/9e/d4/1701168696/trainingsjacke-damen-premium1-1_470x580.jpg?ts=1745265645",
       ]),
-      has_fixed_prices: true,
-    },
-    {
-      handle: "wide-leg-trousers",
-      title: "Wide Leg Trousers",
-      description:
-        "Wide leg trousers in woven cotton, with a flat front waistband, elastic at the back and side pockets, made to order. Placeholder description.",
-      kind: "garment",
-      collection_handle: "garments",
-      has_sizes: true,
-      // Placeholder: four adult sizes (the trousers have no youth or 3XL sizes yet).
-      sizes: ["S", "M", "L", "XL"],
-      // The trousers carry no player name or number, so they are not a team-order product.
-      team_orders: false,
-      sku_prefix: "TROUSERS",
-      // Our own two pictures only (front, back); there was never a stand-in photo for them.
-      images: { placeholder: true, urls: [], files: ["trousers-front.webp", "trousers-back.webp"] },
       has_fixed_prices: true,
     },
     {

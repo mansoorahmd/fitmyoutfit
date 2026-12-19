@@ -100,6 +100,12 @@ export type ProductSeed = {
    * replaced (product-images.ts).
    */
   images: ProductImagesSeed
+  /**
+   * Set on a garment made from its sheet, `garments/<handle>/garment.json`
+   * (seed-lib/garment-sheets.ts), never in products.ts. Such a garment may have no size chart: the
+   * sheet's `sizeChart` is optional (docs/contracts/garment-pipeline.md). Not stored in Medusa.
+   */
+  from_sheet?: true
 }
 
 export type ProductImagesSeed = {

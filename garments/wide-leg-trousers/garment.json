@@ -9,5 +9,24 @@
   "prices": { "pkr": 3500, "gbp": 22, "aed": 90, "usd": 28 },
   "skuPrefix": "TROUSERS",
   "colours": { "main": "placeholder-cream", "second": "placeholder-navy" },
+  "sizeChart": {
+    "draft": true,
+    "unit": "cm",
+    "columns": [
+      { "key": "waist_relaxed", "label": "Waist, relaxed (all round)" },
+      { "key": "waist_stretched", "label": "Waist, stretched (all round)" },
+      { "key": "length", "label": "Length" },
+      { "key": "thigh", "label": "Thigh (flat)" },
+      { "key": "front_rise", "label": "Front rise" },
+      { "key": "back_rise", "label": "Back rise" },
+      { "key": "cuff", "label": "Cuff (flat)" }
+    ],
+    "rows": [
+      { "size": "S", "values": { "waist_relaxed": 66.04, "waist_stretched": 113.03, "length": 100.33, "thigh": 36.195, "front_rise": 36.83, "back_rise": 41.91, "cuff": 19.685 } },
+      { "size": "M", "values": { "waist_relaxed": 71.12, "waist_stretched": 118.11, "length": 101.6, "thigh": 38.1, "front_rise": 38.1, "back_rise": 43.18, "cuff": 20.32 } },
+      { "size": "L", "values": { "waist_relaxed": 76.2, "waist_stretched": 123.19, "length": 102.87, "thigh": 40.005, "front_rise": 39.37, "back_rise": 44.45, "cuff": 20.955 } },
+      { "size": "XL", "values": { "waist_relaxed": 81.28, "waist_stretched": 128.27, "length": 104.14, "thigh": 41.91, "front_rise": 40.64, "back_rise": 45.72, "cuff": 21.59 } }
+    ]
+  },
   "placeholder": true
 }

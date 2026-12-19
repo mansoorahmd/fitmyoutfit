@@ -1,5 +1,5 @@
 import path from "node:path"
-import { seedData } from "../../seed-data"
+import { loadSeedData } from "../garment-sheet-files"
 import {
   classifyPictures,
   isHttpsUrl,
@@ -9,6 +9,9 @@ import {
   settlePicturePlan,
 } from "../product-images"
 import { pictureDirectories, pictureMimeType, readPictureFiles } from "../product-picture-files"
+
+/** The seed data as the seed uses it: the hand-written entries plus the garments from their sheets. */
+const { seedData } = loadSeedData()
 
 /**
  * The contract's "Product images" table (docs/contracts/sprint-0-dev-setup.md, as changed on

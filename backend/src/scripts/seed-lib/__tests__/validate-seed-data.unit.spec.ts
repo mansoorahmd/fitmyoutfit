@@ -1,10 +1,13 @@
-import { seedData } from "../../seed-data"
+import { loadSeedData } from "../garment-sheet-files"
 import type { SeedData } from "../../seed-data/types"
 import {
   assertValidSeedData,
   SeedDataError,
   validateSeedData,
 } from "../validate-seed-data"
+
+/** The seed data as the seed uses it: the hand-written entries plus the garments from their sheets. */
+const { seedData } = loadSeedData()
 
 /** Deep copy so each test can break one thing without affecting the others. */
 function clone(): SeedData {
