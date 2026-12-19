@@ -40,10 +40,11 @@ import {
   upsertVariantPricesWorkflow,
 } from "@medusajs/medusa/core-flows"
 import { describeNodeEnv } from "../../lib/config/node-env"
-import { seedData as defaultSeedData } from "../seed-data"
 import type { SeedData } from "../seed-data/types"
 import { planAdminUser, type AdminUserPlan } from "./admin-user-plan"
 import { buildProductInput } from "./build-product-input"
+import { loadSeedData } from "./garment-sheet-files"
+import { describeSkipped, type SkippedGarment } from "./garment-sheets"
 import { planProductPictures, settlePicturePlan, type ExistingProduct } from "./product-images"
 import { pictureMimeType, readPictureFiles } from "./product-picture-files"
 import {
@@ -63,13 +64,20 @@ import {
   planShippingOptions,
   type ExistingStockLocation,
 } from "./shipping-plan"
+import { planSheetGarments, type ExistingSheetProduct } from "./sheet-garment-plan"
 import { planSizeCharts, type ProductWithMetadata } from "./size-chart-plan"
 import { planStoreCurrencies, planStoreName } from "./store-plan"
 import { missingStoreSettings } from "./store-settings"
 import { assertValidSeedData } from "./validate-seed-data"
 
 export type SeedOptions = {
+  /**
+   * The seed data to use as it is. By default: the hand-written data plus the garments from their
+   * sheets (`loadSeedData`, garment-sheet-files.ts).
+   */
   seedData?: SeedData
+  /** Where the garment sheets and the editor's registry are; by default next to the backend (tests set it). */
+  repositoryRoot?: string
   /** Local admin user. Skipped (with a warning) when either value is missing. */
   adminEmail?: string
   adminPassword?: string
@@ -116,16 +124,29 @@ export type SeedResult = {
   repaired: string[]
   /** Problems found on seeded records that the seed left alone (also logged as warnings). */
   warnings: string[]
+  /** Handles of the garments that came from their sheets (`garments/<handle>/garment.json`). */
+  sheetGarments: string[]
+  /**
+   * Garments whose sheet has a mistake or that have no registry entry: not seeded, each with its
+   * problems (also logged as errors). The rest of the store is seeded; the seed script then fails.
+   */
+  skippedGarments: SkippedGarment[]
 }
 
 export async function seedStore(
   container: MedusaContainer,
   options: SeedOptions = {}
 ): Promise<SeedResult> {
-  const seed = options.seedData ?? defaultSeedData
+  const loaded = options.seedData
+    ? { seedData: options.seedData, garments: [], skipped: [] }
+    : loadSeedData({ repositoryRoot: options.repositoryRoot })
+  const seed = loaded.seedData
   assertValidSeedData(seed)
 
   const logger = container.resolve(ContainerRegistrationKeys.LOGGER)
+  for (const line of describeSkipped(loaded.skipped)) {
+    logger.error(`Seed: ${line}`)
+  }
   const query = container.resolve(ContainerRegistrationKeys.QUERY)
   const storeModule = container.resolve(Modules.STORE)
   const salesChannelModule = container.resolve(Modules.SALES_CHANNEL)
@@ -463,6 +484,42 @@ export async function seedStore(
     )
   }
 
+  // 6c-2. Garments from sheets: the team-order mark when it is missing; a warning when the store's
+  // name, description, mark, sizes or prices differ from the sheet (they are kept).
+  const sheetProducts = seed.products.data.filter((p) => p.from_sheet)
+  if (sheetProducts.length > 0) {
+    const { data: sheetRows } = await query.graph({
+      entity: "product",
+      fields: [
+        "id",
+        "handle",
+        "title",
+        "description",
+        "metadata",
+        "variants.sku",
+        "variants.price_set.prices.amount",
+        "variants.price_set.prices.currency_code",
+        "variants.price_set.prices.price_list_id",
+        "variants.price_set.prices.rules_count",
+      ],
+      filters: { handle: sheetProducts.map((p) => p.handle) },
+    })
+    const sheetPlan = planSheetGarments(sheetRows as unknown as ExistingSheetProduct[], sheetProducts, {
+      prices: seed.prices.data,
+      storeSizes: seed.sizes.data,
+    })
+    if (sheetPlan.marks.length > 0) {
+      await updateProductsWorkflow(container).run({
+        input: { products: sheetPlan.marks.map((mark) => ({ id: mark.productId, metadata: mark.metadata })) },
+      })
+      repaired.push(...sheetPlan.marks.map((mark) => `${mark.handle}: team-order mark (team_orders: false)`))
+    }
+    for (const difference of sheetPlan.differences) {
+      logger.warn(`Seed: ${difference}`)
+    }
+    warnings.push(...sheetPlan.differences)
+  }
+
   // 6d. Placeholder size charts (metadata.size_chart), only on a product that has none, so a
   // chart edited in the admin is kept. The rest of the product's metadata is kept as it is.
   const { data: metadataRows } = await query.graph({
@@ -556,9 +613,20 @@ export async function seedStore(
   logger.info(
     `Seed done. Created: ${JSON.stringify(created)}. Repaired: ${JSON.stringify(repaired)}. ` +
       (warnings.length > 0 ? `Left as they are (see the warnings): ${warnings.length}. ` : "") +
+      `Garments from sheets: ${JSON.stringify(loaded.garments)}. ` +
+      (loaded.skipped.length > 0
+        ? `NOT seeded (see the errors): ${JSON.stringify(loaded.skipped.map((s) => s.handle))}. `
+        : "") +
       "(Anything not listed already existed.)"
   )
-  return { publishableKey: key.token as string, created, repaired, warnings }
+  return {
+    publishableKey: key.token as string,
+    created,
+    repaired,
+    warnings,
+    sheetGarments: loaded.garments,
+    skippedGarments: loaded.skipped,
+  }
 }
 
 async function seedRegions(

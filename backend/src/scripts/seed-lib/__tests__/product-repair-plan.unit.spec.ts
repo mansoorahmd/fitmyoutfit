@@ -1,4 +1,4 @@
-import { seedData } from "../../seed-data"
+import { loadSeedData } from "../garment-sheet-files"
 import {
   describeRepair,
   orderedIds,
@@ -6,6 +6,9 @@ import {
   type ExistingSeededProduct,
   type ExistingVariant,
 } from "../product-repair-plan"
+
+/** The seed data as the seed uses it: the hand-written entries plus the garments from their sheets. */
+const { seedData } = loadSeedData()
 
 const sizes = seedData.sizes.data
 const ctx = {

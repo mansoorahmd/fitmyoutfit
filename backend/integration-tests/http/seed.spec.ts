@@ -1,4 +1,5 @@
 import fs from "node:fs"
+import os from "node:os"
 import path from "node:path"
 import { medusaIntegrationTestRunner } from "@medusajs/test-utils"
 import type { MedusaContainer } from "@medusajs/framework/types"
@@ -15,10 +16,13 @@ import {
   updateStoresWorkflow,
 } from "@medusajs/medusa/core-flows"
 import { readRushPercentage } from "../../src/lib/settings/rush-percentage"
-import { seedData } from "../../src/scripts/seed-data"
+import { findRepositoryRoot, loadSeedData } from "../../src/scripts/seed-lib/garment-sheet-files"
 import { seedStore } from "../../src/scripts/seed-lib/seed-store"
 
 jest.setTimeout(300 * 1000)
+
+/** The seed data as the seed uses it: the hand-written entries plus the garments from their sheets. */
+const { seedData } = loadSeedData()
 
 const ADMIN_EMAIL = "seed-test-admin@example.com"
 const ADMIN_PASSWORD = "seed-test-password"
@@ -753,6 +757,84 @@ medusaIntegrationTestRunner({
           expect(chart.rows.map((r: any) => r.size)).toEqual(["S", "M", "L", "XL"])
         }
         expect(seedData.prices.data["wide-leg-trousers"]).toEqual({ pkr: 3500, gbp: 22, aed: 90, usd: 28 })
+        // They come from their sheet, garments/wide-leg-trousers/garment.json, and nothing was skipped.
+        expect(firstRun.sheetGarments).toEqual(["wide-leg-trousers"])
+        expect(firstRun.skippedGarments).toEqual([])
+      })
+
+      it("skips a garment whose sheet has a mistake or that has no registry entry, naming the field, and seeds the rest", async () => {
+        const container = getContainer()
+        const realRoot = findRepositoryRoot() as string
+        const root = fs.mkdtempSync(path.join(os.tmpdir(), "fitmyoutfit-garments-"))
+        try {
+          const write = (relative: string, value: unknown) => {
+            const file = path.join(root, ...relative.split("/"))
+            fs.mkdirSync(path.dirname(file), { recursive: true })
+            fs.writeFileSync(file, typeof value === "string" ? value : JSON.stringify(value))
+          }
+          const trousersSheet = JSON.parse(
+            fs.readFileSync(path.join(realRoot, "garments", "wide-leg-trousers", "garment.json"), "utf8")
+          )
+          const registry = JSON.parse(
+            fs.readFileSync(path.join(realRoot, "packages", "editor", "samples", "garments.json"), "utf8")
+          )
+          const shorts = {
+            ...trousersSheet,
+            handle: "team-shorts",
+            name: "Team Shorts",
+            skuPrefix: "SHORTS",
+            prices: { pkr: 2000, aed: 60, usd: 18 },
+          }
+          delete shorts.sizeChart
+          write("garments/wide-leg-trousers/garment.json", trousersSheet)
+          write("garments/team-shorts/garment.json", shorts)
+          write("garments/tracksuit/garment.json", { ...shorts, handle: "tracksuit", skuPrefix: "TRACK", prices: trousersSheet.prices })
+          write("garments/cap/garment.json", "{ not json")
+          write("packages/editor/samples/garments.json", {
+            ...registry,
+            garments: [
+              ...registry.garments,
+              { ...registry.garments[0], handle: "team-shorts", name: "Team Shorts" },
+            ],
+          })
+
+          const run = await seedStore(container, { ...adminOptions, repositoryRoot: root })
+          expect(run.sheetGarments).toEqual(["wide-leg-trousers"])
+          expect(run.skippedGarments.map((s) => s.handle)).toEqual(["cap", "team-shorts", "tracksuit"])
+          const problems = Object.fromEntries(run.skippedGarments.map((s) => [s.handle, s.problems.join(" | ")]))
+          expect(problems.cap).toMatch(/^garments\/cap\/garment\.json: is not valid JSON/)
+          expect(problems["team-shorts"]).toBe("garments/team-shorts/garment.json: prices.gbp: missing")
+          expect(problems.tracksuit).toMatch(/packages\/editor\/samples\/garments\.json: no entry for "tracksuit"/)
+          // Nothing of the skipped garments was made; the rest of the store is as a clean run leaves it.
+          expect(run.created.products).toEqual([])
+          expect(run.repaired).toEqual([])
+          expect(await snapshot(container)).toEqual(clean)
+        } finally {
+          fs.rmSync(root, { recursive: true, force: true })
+        }
+      })
+
+      it("gives an older trousers product its missing team-order mark, and keeps a name an admin changed, with a warning", async () => {
+        const container = getContainer()
+        const productModule = container.resolve(Modules.PRODUCT)
+        const [trousers] = await productModule.listProducts({ handle: "wide-leg-trousers" })
+        const withoutMark = Object.fromEntries(
+          Object.entries(trousers.metadata as Record<string, unknown>).filter(([key]) => key !== "team_orders")
+        )
+        // Medusa merges metadata on update; an empty text removes a key.
+        await productModule.updateProducts(trousers.id, { title: "Trousers, wide", metadata: { team_orders: "" } })
+        const [changed] = await productModule.listProducts({ handle: "wide-leg-trousers" })
+        expect(changed.metadata).toEqual(withoutMark)
+
+        const rerun = await seedStore(container, adminOptions)
+        expect(rerun.repaired).toEqual(["wide-leg-trousers: team-order mark (team_orders: false)"])
+        expect(rerun.warnings).toEqual([
+          "wide-leg-trousers: the store's name differs from garments/wide-leg-trousers/garment.json; " +
+            "the store's values were kept (the seed never changes a value the store has: change them in the admin)",
+        ])
+        const [after] = await productModule.listProducts({ handle: "wide-leg-trousers" })
+        expect(after.title).toBe("Trousers, wide")
+        expect(after.metadata).toEqual(trousers.metadata)
       })
 
       it("rejects store requests without the publishable key", async () => {

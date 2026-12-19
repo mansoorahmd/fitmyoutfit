@@ -227,6 +227,9 @@ export function validateSeedData(seed: SeedData): string[] {
     if (product.team_orders !== undefined && product.team_orders !== false) {
       problems.push(`products: "${product.handle}" team_orders must be false or absent`)
     }
+    if (product.from_sheet !== undefined && (product.from_sheet !== true || product.kind !== "garment")) {
+      problems.push(`products: "${product.handle}" from_sheet must be true or absent, and only on a garment`)
+    }
     const images = product.images
     if (!images || !Array.isArray(images.urls)) {
       problems.push(`products: "${product.handle}" needs images: { placeholder, urls }`)
@@ -405,7 +408,10 @@ function validateSizeCharts(seed: SeedData): string[] {
       continue
     }
     if (!chart) {
-      problems.push(`${label} needs a size chart`)
+      // A garment from a sheet may have none: the product page then shows no chart.
+      if (product.from_sheet !== true) {
+        problems.push(`${label} needs a size chart`)
+      }
       continue
     }
     if (typeof chart.draft !== "boolean") {

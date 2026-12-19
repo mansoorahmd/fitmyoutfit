@@ -1,5 +1,8 @@
-import { seedData } from "../../seed-data"
+import { loadSeedData } from "../garment-sheet-files"
 import { buildProductInput, buildSizeRanks } from "../build-product-input"
+
+/** The seed data as the seed uses it: the hand-written entries plus the garments from their sheets. */
+const { seedData } = loadSeedData()
 
 const ctx = {
   sizes: seedData.sizes.data,

@@ -11,8 +11,9 @@ import globals from "globals"
  * setup.mjs handles the admin password, so everything it prints must go through the `out` / `err`
  * functions runSetup is given (which hide the password and which the tests capture). dev.mjs reads
  * PORT from backend/.env, which holds the admin password too, so it prints only through the same
- * helpers. In setup.mjs, dev.mjs and the helpers in scripts/lib/, only scripts/lib/output.mjs may
- * write to the terminal.
+ * helpers. add-garment.mjs runs the seed, which reads backend/.env, so it prints through them too.
+ * In setup.mjs, dev.mjs, add-garment.mjs and the helpers in scripts/lib/, only
+ * scripts/lib/output.mjs may write to the terminal.
  */
 const noDirectOutput = {
   "no-console": "error",
@@ -45,7 +46,7 @@ export default [
     },
   },
   {
-    files: ["scripts/setup.mjs", "scripts/dev.mjs", "scripts/lib/**/*.mjs"],
+    files: ["scripts/setup.mjs", "scripts/dev.mjs", "scripts/add-garment.mjs", "scripts/lib/**/*.mjs"],
     ignores: ["scripts/lib/output.mjs", "**/*.test.mjs"],
     rules: noDirectOutput,
   },
