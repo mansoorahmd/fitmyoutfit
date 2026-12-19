@@ -2,29 +2,31 @@
 // replaces them through the editor's `wording` prop. Group by group; a group's own nested objects are replaced whole
 // (the editor merges one level deep), so a nested one is built from the editor's own and changed.
 
-import { EDITOR_WORDING, type WordingOverrides } from "@fitmyoutfit/editor"
+import { EDITOR_WORDING, type TeamListNoun, type WordingOverrides } from "@fitmyoutfit/editor"
 
-import type { EditorProduct } from "./products"
+import { offersTeamOrders, type EditorProduct } from "./products"
+import { teamNoun } from "./team-list-host"
 
 /** The sentence under "Save and go back" and in the Done panel's team section: the design is on this device, and that is all. */
 const SAVED_HERE = "Your design is saved on this device."
 
 /**
- * The wide leg trousers: no shirt, no jersey, no players, no team order. Every sentence a customer can meet on them is
- * replaced; what cannot be replaced is hidden by the host's stylesheet (globals.css, `data-roster="off"`) and listed in
- * the report: the Players tab, the player chip on the stage and the Done panel's team-list section.
+ * A garment that is not for team orders (the wide leg trousers, or any registry garment with `teamOrders: false`): no
+ * shirt, no players, no team order. Every sentence a customer can meet on it is replaced, built from the garment's
+ * noun ("Let's design your trousers"); what cannot be replaced is hidden by the host's stylesheet (globals.css,
+ * `data-roster="off"`): the Players tab, the player chip on the stage and the Done panel's team-list section.
  */
-export const trousersWording = (): WordingOverrides => ({
+export const designOnlyWording = (noun: TeamListNoun): WordingOverrides => ({
   help: {
-    team: "Your team name is printed on the thigh. Choose where it goes and how it looks.",
+    team: `Your team name is printed on the ${noun.one}, where you choose. Choose how it looks.`,
     players: "Sizes and quantities are chosen in the store.",
-    text: "Add a motto, a sponsor's name or a year. Choose which thigh it goes on.",
+    text: `Add a motto, a sponsor's name or a year. Choose where it goes on the ${noun.one}.`,
   },
-  start: { title: "Let's design your trousers" },
-  lettering: { sameOnEvery: "Printed on the thigh you choose." },
+  start: { title: `Let's design your ${noun.one}` },
+  lettering: { sameOnEvery: "Printed where you choose." },
   selection: {
-    tooBigToFit: "Make it smaller so it fits on the trousers.",
-    centre: "Centre on the thigh",
+    tooBigToFit: `Make it smaller so it fits on the ${noun.one}.`,
+    centre: "Centre it",
     kitEmpty: "Nothing added yet. Add your team name, a logo or some text.",
   },
   garment: {
@@ -37,9 +39,16 @@ export const trousersWording = (): WordingOverrides => ({
   } as WordingOverrides["teamList"],
 })
 
-/** The wording replacements for an editor product, or undefined when its sentences fit. */
-export function productWording(entry: Pick<EditorProduct, "handle">): WordingOverrides | undefined {
-  return entry.handle === "wide-leg-trousers" ? trousersWording() : undefined
+/**
+ * The wording replacements for an editor product, or undefined when the editor's own sentences fit (a team-order
+ * garment: the jersey, the T-shirt, or a registry garment with `teamOrders: true`). `teamOrders` is the designer's
+ * own answer when it has one (the store product's `metadata.team_orders` can say no too); absent, the entry's.
+ */
+export function productWording(
+  entry: Pick<EditorProduct, "teamOrders" | "noun" | "shortName">,
+  teamOrders: boolean = offersTeamOrders(entry)
+): WordingOverrides | undefined {
+  return teamOrders ? undefined : designOnlyWording(entry.noun ?? teamNoun(entry.shortName))
 }
 
 /** Merges the host's own replacements over a product's. A group in both: the host's keys win. */

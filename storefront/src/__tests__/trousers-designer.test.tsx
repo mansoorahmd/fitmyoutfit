@@ -223,7 +223,7 @@ describe("the designer on the trousers", () => {
     expect(list.sizes.map((s: { code: string }) => s.code)).toEqual(["S", "M", "L", "XL"])
     expect(list.minimum).toBeNull()
     expect(list.listRequiredToContinue).toBe(false)
-    expect(shell.props!.wording.help.team).toMatch(/thigh/)
+    expect(shell.props!.wording.help.team).toBe("Your team name is printed on the trousers, where you choose. Choose how it looks.")
     expect(shell.props!.wording.start.title).toBe("Let's design your trousers")
     // the pieces of the editor about players are hidden by the host's stylesheet
     expect(screen.getByTestId("design-editor")).toHaveAttribute("data-roster", "off")
