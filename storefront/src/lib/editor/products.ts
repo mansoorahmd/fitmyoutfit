@@ -1,8 +1,10 @@
 // PLACEHOLDER: which product has which 3D model, in one place. Replace this
 // file with product data (a field of the Medusa product) when the real
 // models arrive. Until then the handles of the seeded products are matched
-// here, and only the jersey, the T-shirt and the wide leg trousers have a model; the jacket and the
-// fit kit have none, so they get no designer.
+// here: the jersey and the T-shirt are written by hand below, and every
+// garment added with the editor's `npm run add:garment` comes from its
+// registry (./garment-registry.ts). The jacket and the fit kit have no model,
+// so they get no designer.
 //
 // The jersey is our own match jersey (V-neck, with the person under it: the
 // editor's `match-jersey-vneck` and its `body-male` model). Its person is a
@@ -14,6 +16,8 @@
 // The files themselves stay in packages/editor/samples/ (one source of
 // truth). The storefront serves them through /api/editor-assets/ (see
 // ./asset-path.ts and app/api/editor-assets), it keeps no copy.
+
+import { GARMENT_REGISTRY, editorProductsFromRegistry } from "./garment-registry"
 
 export type ModelCredit = {
   title: string
@@ -65,8 +69,8 @@ export type EditorProduct = {
   /** What the model's licence asks to show, wherever the model is shown; null when our own model needs none. */
   credit: ModelCredit | null
   /**
-   * The garment's noun in the team list's sentences, when "<short name>s" is not it ("trousers" and "trousers", never
-   * "trouserss"). Absent: the short name in lower case and an "s".
+   * The garment's noun in the team list's and the designer's sentences, when "<short name>s" is not it ("trousers" and
+   * "trousers", never "trouserss"). Absent: the short name in lower case and an "s" (./team-list-host.ts, `teamNoun`).
    */
   noun?: { one: string; many: string }
   /** The 3D texture's size for this product (the editor's default is 2048): larger cloth needs more pixels for the same print detail. */
@@ -87,7 +91,7 @@ export const EARLIER_MODELS: Readonly<Record<string, string>> = {
   "stand-in-jersey": "jersey",
 }
 
-const EDITOR_PRODUCTS: readonly EditorProduct[] = [
+const HAND_WRITTEN: readonly EditorProduct[] = [
   {
     handle: "jersey",
     definition: "match-jersey-vneck",
@@ -138,28 +142,18 @@ const EDITOR_PRODUCTS: readonly EditorProduct[] = [
       changed: true,
     },
   },
-  // T1: our own wide leg trousers (woven cotton, balloon legs into a cuff), alone (no body model), no credit: the
-  // model is ours. Not a team-order product: no player names and numbers, so no roster and no team order. The cloth
-  // is larger than a jersey's, so the texture is 4096 (at 2048 the print detail is half as fine).
-  {
-    handle: "wide-leg-trousers",
-    definition: "wide-leg-trousers",
-    modelFile: "wide-leg-trousers.glb",
-    garments: [
-      {
-        definition: "wide-leg-trousers",
-        modelFile: "wide-leg-trousers.glb",
-        name: "Wide Leg Trousers",
-        picture: "pictures/wide-leg-trousers.png",
-        productPicture: "pictures/products/trousers-front.webp",
-      },
-    ],
-    shortName: "Trousers",
-    noun: { one: "trousers", many: "trousers" },
-    textureSize: 4096,
-    teamOrders: false,
-    credit: null,
-  },
+]
+
+/**
+ * The jersey and the T-shirt (hand-written: the jersey has two necks and a body model, which a garment's sheet does
+ * not cover), then every garment of the registry (./garment-registry.ts), in its order.
+ */
+const EDITOR_PRODUCTS: readonly EditorProduct[] = [
+  ...HAND_WRITTEN,
+  ...editorProductsFromRegistry(
+    GARMENT_REGISTRY,
+    HAND_WRITTEN.map((p) => p.handle)
+  ),
 ]
 
 /** The designer's data for a product handle, or null when the product has no 3D model. */
